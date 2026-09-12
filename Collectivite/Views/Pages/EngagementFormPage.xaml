@@ -244,7 +244,7 @@
                                          FontSize="12"
                                          Foreground="#1976D2"
                                          FontWeight="SemiBold"/>
-                                <TextBlock Text="{Binding DisponibleBudgetaire, StringFormat={}{0:N0} GNF, UpdateSourceTrigger=PropertyChanged}"
+                                <TextBlock Text="{Binding DisponibleBudgetaire, StringFormat={}{0:N2} GNF, UpdateSourceTrigger=PropertyChanged}"
                                          FontSize="18"
                                          Foreground="#1976D2"
                                          FontWeight="Bold"

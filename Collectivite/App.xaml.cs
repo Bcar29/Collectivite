@@ -94,10 +94,23 @@ namespace Collectivite
                 // Seeds dans l'ordre
                 SeedNomenclature.Seed(db);
                 SeedRolesPermissions.Seed(db);
+                Utils.SeedNotificationTemplates.Seed(db);
 
                 // Seed du plan comptable
                 var seedPlanComptable = new SeedPlanComptable(db);
                 await seedPlanComptable.SeedCompteComptablesAsync();
+
+                // Migration ponctuelle des anciennes pièces jointes stockées en BLOB vers le
+                // nouveau système générique. Ne doit jamais empêcher le démarrage de l'application
+                // (ex: si `dotnet ef database update` n'a pas encore été exécuté).
+                try
+                {
+                    await Utils.LegacyFichierJoinMigrator.MigrateAsync(db);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Migration des anciennes pièces jointes ignorée : {ex.Message}");
+                }
             }
             catch (InvalidOperationException ex)
             {
@@ -139,8 +152,18 @@ namespace Collectivite
                             await db.Database.EnsureCreatedAsync();
                             SeedNomenclature.Seed(db);
                             Utils.SeedRolesPermissions.Seed(db);
+                            Utils.SeedNotificationTemplates.Seed(db);
                             var seedPlanComptable = new SeedPlanComptable(db);
                             await seedPlanComptable.SeedCompteComptablesAsync();
+
+                            try
+                            {
+                                await Utils.LegacyFichierJoinMigrator.MigrateAsync(db);
+                            }
+                            catch (Exception exMigration)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"Migration des anciennes pièces jointes ignorée : {exMigration.Message}");
+                            }
                         }
                         catch (Exception ex2)
                         {

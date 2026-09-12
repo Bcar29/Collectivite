@@ -176,6 +176,24 @@ namespace Collectivite.Services
                     SessionManager.CurrentUser?.Username ?? "Utilisateur Inconnu");
                 }
 
+                // Notification in-app : ne doit jamais faire échouer la validation du mandat.
+                try
+                {
+                    await new NotificationCenterService().CreerDepuisTemplateAsync(
+                        "Mandat.Valide",
+                        EntityTypes.Mandat,
+                        mandat.Id,
+                        new Dictionary<string, string>
+                        {
+                            ["NumeroMandat"] = mandat.NumeroMandat,
+                            ["MontantNet"] = mandat.MontantNet.ToString("N2")
+                        });
+                }
+                catch (Exception exNotif)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Notification Mandat.Valide ignorée : {exNotif.Message}");
+                }
+
                 return (true, "Mandat validé avec succès.");
             }
             catch (DbUpdateException dbEx)

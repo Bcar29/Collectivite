@@ -367,7 +367,7 @@
                                 </StackPanel>
 
                                 <TextBlock Grid.Column="2"
-                                           Text="{Binding MontantTotal, StringFormat={}{0:N0} GNF}"
+                                           Text="{Binding MontantTotal, StringFormat={}{0:N2} GNF}"
                                            FontWeight="Bold"
                                            FontSize="24"
                                            Foreground="#4CAF50"

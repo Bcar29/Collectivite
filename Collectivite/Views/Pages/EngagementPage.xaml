@@ -195,7 +195,7 @@
                             <DataGridTemplateColumn Header="Montant" Width="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding MontantEngagement, StringFormat={}{0:N0} GNF}"
+                                        <TextBlock Text="{Binding MontantEngagement, StringFormat={}{0:N2} GNF}"
                                                  FontWeight="SemiBold"
                                                  Foreground="#1976D2"
                                                  HorizontalAlignment="Left"/>

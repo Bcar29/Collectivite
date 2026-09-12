@@ -13,6 +13,7 @@ namespace Collectivite.Models
     {
         public enum EtatOdre { Non_Validé, Validé }
         public enum StatutOrdre { Non_Encaissé, Partiel, Enciassé }
+        public enum OrigineOrdre { DroitConstate, DroitAuComptant }
         [Key]
         public int Id { get; set; }
 
@@ -68,6 +69,11 @@ namespace Collectivite.Models
         public StatutOrdre Status { get; set; } = StatutOrdre.Non_Encaissé;
         public EtatOdre Etat { get; set; } = EtatOdre.Non_Validé;
 
+        // 🔹 Origine de l'ordre (droit constaté saisi manuellement, ou droit au comptant généré
+        // automatiquement depuis un encaissement immédiat) — les deux partagent le même registre
+        // séquentiel de numéros (OR-{année}-{séquence}), seule l'origine les distingue.
+        public OrigineOrdre Origine { get; set; } = OrigineOrdre.DroitConstate;
+
         public ICollection<EcritureComptable>? EcritureComptables { get; set; } = new List<EcritureComptable>();
         public ICollection<Mouvement>? Mouvements { get; set; } = new List<Mouvement>();
 
@@ -102,6 +108,21 @@ namespace Collectivite.Models
                     EtatOdre.Non_Validé => "Non Validé",
                     EtatOdre.Validé => "Validé",
 
+                    _ => ""
+                };
+            }
+        }
+
+        // Methode qui recupere l'origine de l'ordre sous forme lisible
+
+        public string OrdreOrigine
+        {
+            get
+            {
+                return Origine switch
+                {
+                    OrigineOrdre.DroitConstate => "Droit constaté",
+                    OrigineOrdre.DroitAuComptant => "Droit au comptant",
                     _ => ""
                 };
             }

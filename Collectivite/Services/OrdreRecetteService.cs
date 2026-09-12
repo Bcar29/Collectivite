@@ -279,8 +279,6 @@ namespace Collectivite.Services
             try
             {
                 // --- VALIDATION ---
-                if (string.IsNullOrWhiteSpace(ordreRecette.NumeroOrdre))
-                    return (false, "Le numéro d'ordre est obligatoire.", null);
                 if (ordreRecette.BudgetLineId <= 0)
                     return (false, "La ligne budgétaire est obligatoire.", null);
                 if (ordreRecette.ExerciceId <= 0)
@@ -313,16 +311,8 @@ namespace Collectivite.Services
                 if (compteComptableExists == null || compteComptableExists.ContrePartieId == null)
                     return (false, $"Veuillez configurer '{budgetLine.CodeNomenclature}' dans le plan comptable.", null);
 
-                // Vérifier l'unicité du numéro d'ordre
                 if (string.IsNullOrWhiteSpace(ordreRecette.MontantOrdreLettre))
                     return (false, "Le montant en lettres est obligatoire.", null);
-
-
-                // --- Vérifier l'unicité du numéro d'ordre ---
-                var existingOrdre = await context.OrdreRecettes
-                    .AnyAsync(o => o.NumeroOrdre == ordreRecette.NumeroOrdre);
-                if (existingOrdre)
-                    return (false, $"Le numéro d'ordre '{ordreRecette.NumeroOrdre}' existe déjà.", null);
 
 
                 // --- Vérifier que l’exercice n'est pas clôturé ---
@@ -330,11 +320,13 @@ namespace Collectivite.Services
                 if (exercice != null && exercice.EstCloture)
                     return (false, "Impossible d'ajouter un ordre sur un exercice clôturé.", null);
 
-
                 // --- Création ---
+                // Le numéro d'ordre est toujours généré par le serveur (jamais repris tel quel du
+                // formulaire) : ceci garantit un registre unique et cohérent, partagé avec le
+                // droit au comptant. Quelques tentatives en cas de collision de numéro entre deux
+                // créations concurrentes (protégé par l'index unique en base).
                 var newOrdre = new OrdreRecette
                 {
-                    NumeroOrdre = ordreRecette.NumeroOrdre.Trim(),
                     BudgetLineId = ordreRecette.BudgetLineId,
                     ExerciceId = ordreRecette.ExerciceId,
                     CommuneId = ordreRecette.CommuneId,
@@ -343,12 +335,28 @@ namespace Collectivite.Services
                     Motifs = ordreRecette.Motifs?.Trim(),
                     MontantOrdre = ordreRecette.MontantOrdre,
                     MontantOrdreLettre = ordreRecette.MontantOrdreLettre.Trim(),
-                    DateOrdre = ordreRecette.DateOrdre
+                    DateOrdre = ordreRecette.DateOrdre,
+                    Origine = OrdreRecette.OrigineOrdre.DroitConstate
                 };
 
-                context.OrdreRecettes.Add(newOrdre);
-                await context.SaveChangesAsync();
+                var annee = exercice?.GetAnnee() ?? DateTime.Now.Year;
 
+                const int maxTentatives = 5;
+                for (int tentative = 1; tentative <= maxTentatives; tentative++)
+                {
+                    newOrdre.NumeroOrdre = await GenererProchainNumeroOrdreAsync(context, annee);
+
+                    try
+                    {
+                        context.OrdreRecettes.Add(newOrdre);
+                        await context.SaveChangesAsync();
+                        break;
+                    }
+                    catch (DbUpdateException) when (tentative < maxTentatives)
+                    {
+                        context.Entry(newOrdre).State = EntityState.Detached;
+                    }
+                }
 
                 // --- Recharger avec ses relations ---
                 var savedOrdre = await GetOrdreRecetteByIdAsync(newOrdre.Id);
@@ -367,33 +375,41 @@ namespace Collectivite.Services
         }
 
         /// <summary>
-        /// Génère le prochain numéro d'ordre de recette (format : OR-YYYY-0001)
+        /// Génère le prochain numéro d'ordre de recette pour l'exercice courant (aperçu affiché
+        /// dans le formulaire de création). Le numéro réellement persisté est toujours regénéré
+        /// au moment de l'enregistrement via <see cref="GenererProchainNumeroOrdreAsync"/>.
         /// </summary>
         public async Task<string> GenerateNextNumeroAsync()
         {
             using var context = CreateContext();
+            var year = ExerciceService.Instance.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
+            return await GenererProchainNumeroOrdreAsync(context, year);
+        }
 
-            var exerciceService = ExerciceService.Instance;
-            var year = exerciceService.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
-            var prefix = $"OR-{year}-";
+        /// <summary>
+        /// Génère le prochain numéro d'ordre de recette (format unique : OR-{année}-{séquence sur
+        /// 4 chiffres}), en se basant sur le plus grand numéro déjà attribué pour cette année,
+        /// toutes origines confondues (droit constaté ET droit au comptant partagent le même
+        /// registre séquentiel — c'est ce qui garantit la cohérence entre les deux procédures).
+        /// </summary>
+        public static async Task<string> GenererProchainNumeroOrdreAsync(AppDbContext context, int annee)
+        {
+            var prefix = $"OR-{annee}-";
 
-            var ordresThisYear = await context.OrdreRecettes
+            var numerosExistants = await context.OrdreRecettes
                 .Where(o => o.NumeroOrdre.StartsWith(prefix))
-                .OrderByDescending(o => o.NumeroOrdre)
+                .Select(o => o.NumeroOrdre)
                 .ToListAsync();
 
-            if (!ordresThisYear.Any())
-                return prefix + "0001";
-
-            var lastNumero = ordresThisYear.First().NumeroOrdre;
-            var lastSequence = lastNumero.Substring(lastNumero.LastIndexOf('-') + 1);
-
-            if (int.TryParse(lastSequence, out int seq))
+            int maxSequence = 0;
+            foreach (var numero in numerosExistants)
             {
-                return prefix + (seq + 1).ToString("D4");
+                var suffixe = numero.Substring(numero.LastIndexOf('-') + 1);
+                if (int.TryParse(suffixe, out int seq) && seq > maxSequence)
+                    maxSequence = seq;
             }
 
-            return prefix + "0001";
+            return prefix + (maxSequence + 1).ToString("D4");
         }
 
 
@@ -652,26 +668,6 @@ namespace Collectivite.Services
                 .GroupBy(o => o.CommuneId)
                 .Select(g => new { CommuneId = g.Key, Total = g.Sum(o => o.MontantOrdre) })
                 .ToDictionaryAsync(x => x.CommuneId, x => x.Total);
-        }
-
-        /// <summary>
-        /// Génère le prochain numéro d'ordre
-        /// </summary>
-        public async Task<string> GenerateNextNumeroOrdreAsync(int exerciceId, int communeId)
-        {
-            using var context = CreateContext();
-
-            var exercice = await context.Exercices.FindAsync(exerciceId);
-            var commune = await context.Communes.FindAsync(communeId);
-
-            if (exercice == null || commune == null)
-                return $"OR-{DateTime.Now:yyyyMMdd}-0001";
-
-            var count = await context.OrdreRecettes
-                .Where(o => o.ExerciceId == exerciceId && o.CommuneId == communeId)
-                .CountAsync();
-
-            return $"OR-{exercice.Libelle}-{commune.Nom.Substring(0, 3).ToUpper()}-{(count + 1):D4}";
         }
 
         #endregion

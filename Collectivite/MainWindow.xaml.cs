@@ -367,6 +367,34 @@ namespace Collectivite
             _viewModel.IsMenuOpen = false;
         }
 
+        private void ConfigurationEntiteButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!SessionManager.HasPermission("Administration.Access"))
+            {
+                NotificationService.ShowWarning("Vous n'avez pas la permission nécessaire pour cette action.");
+                _viewModel.IsMenuOpen = false;
+                return;
+            }
+
+            _viewModel.UpdatePageTitle("ADMINISTRATION - CONFIGURATION DES MODÈLES");
+            NavigationService.Instance.NavigateTo(new ConfigurationEntitePage());
+            _viewModel.IsMenuOpen = false;
+        }
+
+        private void NotificationTemplatesButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!SessionManager.HasPermission("Administration.Access"))
+            {
+                NotificationService.ShowWarning("Vous n'avez pas la permission nécessaire pour cette action.");
+                _viewModel.IsMenuOpen = false;
+                return;
+            }
+
+            _viewModel.UpdatePageTitle("ADMINISTRATION - CONFIGURATION DES NOTIFICATIONS");
+            NavigationService.Instance.NavigateTo(new NotificationTemplatesPage());
+            _viewModel.IsMenuOpen = false;
+        }
+
         private void NavigateToDashboard()
         {
             _viewModel.UpdatePageTitle("TABLEAU DE BORD");

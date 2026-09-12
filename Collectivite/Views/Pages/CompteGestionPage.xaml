@@ -193,19 +193,19 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Montant prévu" 
-                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Emis" 
-                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Recouvré" 
-                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Taux Recouvrement" 
                                               Binding="{Binding BudgetLine.TauxEntreSortie, StringFormat={}{0:N2} %}" 
                                               Width="150"/>
                             <DataGridTextColumn Header="Reste Recouvré" 
-                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -315,19 +315,19 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Montant prévu" 
-                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Emis" 
-                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Recouvré" 
-                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Taux Recouvrement" 
                                               Binding="{Binding BudgetLine.TauxEntreSortie, StringFormat={}{0:N2} %}" 
                                               Width="150"/>
                             <DataGridTextColumn Header="Reste Recouvré" 
-                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -437,19 +437,19 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Montant prévu" 
-                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Emis" 
-                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Payé" 
-                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Taux Paiement" 
                                               Binding="{Binding BudgetLine.TauxEntreSortie, StringFormat={}{0:N2} %}" 
                                               Width="150"/>
                             <DataGridTextColumn Header="Reste Payer" 
-                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -559,19 +559,19 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Montant prévu" 
-                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Emis" 
-                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantRealise, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Montant Payé" 
-                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.MontantEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                             <DataGridTextColumn Header="Taux Paiement" 
                                               Binding="{Binding BudgetLine.TauxEntreSortie, StringFormat={}{0:N2} %}" 
                                               Width="150"/>
                             <DataGridTextColumn Header="Reste Payer" 
-                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N3} GNF}" 
+                                              Binding="{Binding BudgetLine.ResteEntreSortie, StringFormat={}{0:N2} GNF}"
                                               Width="150"/>
                         </DataGrid.Columns>
                     </DataGrid>

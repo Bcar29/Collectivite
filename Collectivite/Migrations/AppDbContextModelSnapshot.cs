@@ -157,6 +157,98 @@ namespace Collectivite.Migrations
                     b.ToTable("BudgetsPrimitifs");
                 });
 
+            modelBuilder.Entity("Collectivite.Models.ChampDynamiqueDefinition", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<bool>("Obligatoire")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("OptionsJson")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<int>("Ordre")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TypeDonnee")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ValeurParDefaut")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityType", "Code")
+                        .IsUnique();
+
+                    b.ToTable("ChampsDynamiquesDefinitions");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.ChampDynamiqueValeur", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChampDynamiqueDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<bool?>("ValeurBooleenne")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("ValeurDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal?>("ValeurNombre")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("ValeurTexte")
+                        .HasColumnType("longtext");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChampDynamiqueDefinitionId", "EntityId")
+                        .IsUnique();
+
+                    b.HasIndex("EntityType", "EntityId");
+
+                    b.ToTable("ChampsDynamiquesValeurs");
+                });
+
             modelBuilder.Entity("Collectivite.Models.Commune", b =>
                 {
                     b.Property<int>("Id")
@@ -262,6 +354,52 @@ namespace Collectivite.Migrations
                     b.HasIndex("ContrePartieId");
 
                     b.ToTable("CompteComptables");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.ConfigurationEntite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("ChampsDynamiquesActifs")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("ExtensionsAutorisees")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<int>("NombreMaxFichiers")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PiecesJointesActives")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("TailleMaxFichierMo")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityType")
+                        .IsUnique();
+
+                    b.ToTable("ConfigurationsEntites");
                 });
 
             modelBuilder.Entity("Collectivite.Models.DetailBonCommande", b =>
@@ -967,6 +1105,103 @@ namespace Collectivite.Migrations
                     b.ToTable("Nommenclatures");
                 });
 
+            modelBuilder.Entity("Collectivite.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Corps")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<DateTime>("DateCreation")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("DateLecture")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Titre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UtilisateurId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UtilisateurId", "DateLecture");
+
+                    b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.NotificationTemplate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Corps")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Libelle")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("PermissionDestinataire")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Titre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("NotificationTemplates");
+                });
+
             modelBuilder.Entity("Collectivite.Models.OrdreRecette", b =>
                 {
                     b.Property<int>("Id")
@@ -1010,6 +1245,9 @@ namespace Collectivite.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<int>("Origine")
+                        .HasColumnType("int");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -1023,6 +1261,9 @@ namespace Collectivite.Migrations
                     b.HasIndex("CommuneId");
 
                     b.HasIndex("ExerciceId");
+
+                    b.HasIndex("NumeroOrdre")
+                        .IsUnique();
 
                     b.HasIndex("TiersId");
 
@@ -1057,6 +1298,57 @@ namespace Collectivite.Migrations
                         .IsUnique();
 
                     b.ToTable("Permissions");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PieceJointe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AjoutePar")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("CheminFichier")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("DateAjout")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<int>("EntityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Extension")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("NomFichierOriginal")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<long>("TailleOctets")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityType", "EntityId");
+
+                    b.ToTable("PiecesJointes");
                 });
 
             modelBuilder.Entity("Collectivite.Models.Remaniement", b =>
@@ -1298,6 +1590,17 @@ namespace Collectivite.Migrations
                         .IsRequired();
 
                     b.Navigation("Exercice");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.ChampDynamiqueValeur", b =>
+                {
+                    b.HasOne("Collectivite.Models.ChampDynamiqueDefinition", "Definition")
+                        .WithMany()
+                        .HasForeignKey("ChampDynamiqueDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Definition");
                 });
 
             modelBuilder.Entity("Collectivite.Models.CompteBancaire", b =>
@@ -1572,6 +1875,17 @@ namespace Collectivite.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.Notification", b =>
+                {
+                    b.HasOne("Collectivite.Models.User", "Utilisateur")
+                        .WithMany()
+                        .HasForeignKey("UtilisateurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Utilisateur");
                 });
 
             modelBuilder.Entity("Collectivite.Models.OrdreRecette", b =>

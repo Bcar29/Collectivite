@@ -4,6 +4,7 @@
       xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
       xmlns:models="clr-namespace:Collectivite.Models"
       xmlns:utils="clr-namespace:Collectivite.Utils"
+      xmlns:controls="clr-namespace:Collectivite.Views.Controls"
       Language="fr-FR"
       Background="#F5F5F5"
       Title="Gestion des Tiers">
@@ -1134,6 +1135,22 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                             </Grid>
+                        </TabItem>
+
+                        <!-- CHAMPS DYNAMIQUES & PIÈCES JOINTES (génériques, pilotés par ConfigurationEntite) -->
+                        <TabItem>
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="TuneVariant" Width="18" Height="18" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Champs &amp; pièces jointes"/>
+                                </StackPanel>
+                            </TabItem.Header>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="10">
+                                <StackPanel>
+                                    <controls:DynamicFieldsControl EntityType="Tiers" EntityId="{Binding SelectedTiers.Id}"/>
+                                    <controls:PiecesJointesControl EntityType="Tiers" EntityId="{Binding SelectedTiers.Id}"/>
+                                </StackPanel>
+                            </ScrollViewer>
                         </TabItem>
                     </TabControl>
                 </Grid>

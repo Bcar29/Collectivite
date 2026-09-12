@@ -2,6 +2,7 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+      xmlns:controls="clr-namespace:Collectivite.Views.Controls"
       Language="fr-FR"
       Background="#F5F5F5"
       Title="Détails de la facture">
@@ -135,7 +136,7 @@
                                 <DataGridTemplateColumn Header="Prix unitaire" Width="150">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding PrixUnitaire, StringFormat={}{0:N0} GNF}"
+                                            <TextBlock Text="{Binding PrixUnitaire, StringFormat={}{0:N2} GNF}"
                                                        HorizontalAlignment="Right"
                                                        Foreground="#666"/>
                                         </DataTemplate>
@@ -145,7 +146,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="#E3F2FD" CornerRadius="4" Padding="8,4">
-                                                <TextBlock Text="{Binding MontantTotal, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding MontantTotal, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold"
                                                            Foreground="#1976D2"
                                                            HorizontalAlignment="Right"/>
@@ -157,6 +158,10 @@
                         </DataGrid>
                     </StackPanel>
                 </materialDesign:Card>
+
+                <!-- Champs dynamiques et pièces jointes (génériques, pilotés par ConfigurationEntite) -->
+                <controls:DynamicFieldsControl EntityType="Facture" EntityId="{Binding Facture.Id}"/>
+                <controls:PiecesJointesControl EntityType="Facture" EntityId="{Binding Facture.Id}"/>
 
                 <!-- Récapitulatif -->
                 <materialDesign:Card Padding="25">
@@ -182,7 +187,7 @@
                                        FontSize="14"
                                        Foreground="#666"
                                        HorizontalAlignment="Right"/>
-                            <TextBlock Text="{Binding MontantTotal, StringFormat={}{0:N0} GNF}"
+                            <TextBlock Text="{Binding MontantTotal, StringFormat={}{0:N2} GNF}"
                                        FontWeight="Bold"
                                        FontSize="28"
                                        Foreground="#4CAF50"

@@ -92,11 +92,14 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Numéro d'ordre -->
+                            <!-- Numéro d'ordre : généré automatiquement (registre unique partagé
+                                 avec le droit au comptant), non modifiable -->
                             <TextBox Grid.Row="0" Grid.Column="0"
-                                     materialDesign:HintAssist.Hint="N° Ordre *"
+                                     materialDesign:HintAssist.Hint="N° Ordre (généré automatiquement)"
                                      Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                     Text="{Binding OrdreRecette.NumeroOrdre, UpdateSourceTrigger=PropertyChanged}"
+                                     Text="{Binding OrdreRecette.NumeroOrdre, Mode=OneWay}"
+                                     IsReadOnly="True"
+                                     Focusable="False"
                                      Margin="0,0,0,15"/>
 
                             <!-- Date -->

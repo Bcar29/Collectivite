@@ -4,6 +4,7 @@
       xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
       Language="fr-FR"
       xmlns:converters="clr-namespace:Collectivite.Utils"
+      xmlns:controls="clr-namespace:Collectivite.Views.Controls"
       Background="#F5F5F5"
       Title="Détails du Mandat">
 
@@ -294,7 +295,7 @@
                             <Border Grid.Column="0" Background="#E3F2FD" CornerRadius="8" Padding="15">
                                 <StackPanel>
                                     <TextBlock Text="Montant Brut" FontSize="12" Foreground="#666"/>
-                                    <TextBlock Text="{Binding Mandat.MontantBrut, StringFormat={}{0:N0} GNF}" 
+                                    <TextBlock Text="{Binding Mandat.MontantBrut, StringFormat={}{0:N2} GNF}"
                                              FontSize="20" 
                                              FontWeight="Bold" 
                                              Foreground="#1976D2"
@@ -306,7 +307,7 @@
                             <Border Grid.Column="2" Background="#FFEBEE" CornerRadius="8" Padding="15">
                                 <StackPanel>
                                     <TextBlock Text="RTS" FontSize="12" Foreground="#666"/>
-                                    <TextBlock Text="{Binding Mandat.Rts, StringFormat={}{0:N0} GNF}" 
+                                    <TextBlock Text="{Binding Mandat.Rts, StringFormat={}{0:N2} GNF}"
                                              FontSize="20" 
                                              FontWeight="Bold" 
                                              Foreground="#D32F2F"
@@ -318,7 +319,7 @@
                             <Border Grid.Column="4" Background="#FFF3E0" CornerRadius="8" Padding="15">
                                 <StackPanel>
                                     <TextBlock Text="Autres précomptes" FontSize="12" Foreground="#666"/>
-                                    <TextBlock Text="{Binding Mandat.AutresPrecomptes, StringFormat={}{0:N0} GNF}" 
+                                    <TextBlock Text="{Binding Mandat.AutresPrecomptes, StringFormat={}{0:N2} GNF}"
                                              FontSize="20" 
                                              FontWeight="Bold" 
                                              Foreground="#F57C00"
@@ -336,7 +337,7 @@
                                 Margin="0,0,0,20">
                             <Grid>
                                 <TextBlock Text="MONTANT NET À PAYER :" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding Mandat.MontantNet, StringFormat={}{0:N0} GNF}" 
+                                <TextBlock Text="{Binding Mandat.MontantNet, StringFormat={}{0:N2} GNF}"
                                          FontSize="24" 
                                          FontWeight="Bold" 
                                          Foreground="#2E7D32"
@@ -405,7 +406,7 @@
 
                                                         <!-- Montant -->
                                                         <TextBlock Grid.Row="2" Grid.Column="0" Text="Montant :" FontSize="12" FontWeight="SemiBold"/>
-                                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Montant, StringFormat={}{0:N0} GNF}" FontSize="12" FontWeight="SemiBold" Foreground="#4CAF50"/>
+                                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Montant, StringFormat={}{0:N2} GNF}" FontSize="12" FontWeight="SemiBold" Foreground="#4CAF50"/>
                                                     </Grid>
                                                 </StackPanel>
 
@@ -578,6 +579,10 @@
 
                     </StackPanel>
                 </materialDesign:Card>
+
+                <!-- Champs dynamiques et pièces jointes (génériques, pilotés par ConfigurationEntite) -->
+                <controls:DynamicFieldsControl EntityType="Mandat" EntityId="{Binding Mandat.Id}" Margin="0,20,0,0"/>
+                <controls:PiecesJointesControl EntityType="Mandat" EntityId="{Binding Mandat.Id}"/>
 
             </StackPanel>
         </ScrollViewer>

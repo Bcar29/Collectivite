@@ -283,9 +283,9 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Montant, StringFormat=N0}"
+                                    <TextBlock Text="{Binding Montant, StringFormat=N2}"
                                                TextAlignment="Right"
-                                               FontWeight="Bold" 
+                                               FontWeight="Bold"
                                                FontSize="13"
                                                Foreground="#388E3C"/>
                                     <TextBlock Text="" Height="30"/>
@@ -299,9 +299,9 @@
                             <DataTemplate>
                                 <StackPanel>
                                     <TextBlock Text="" Height="30"/>
-                                    <TextBlock Text="{Binding Montant, StringFormat=N0}"
+                                    <TextBlock Text="{Binding Montant, StringFormat=N2}"
                                                TextAlignment="Right"
-                                               FontWeight="Bold" 
+                                               FontWeight="Bold"
                                                FontSize="13"
                                                Foreground="#D32F2F"/>
                                 </StackPanel>
@@ -380,7 +380,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="30,0,0,0">
                     <TextBlock Text="Total Débit:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding TotalDebit, StringFormat='{}{0:N0} GNF'}" 
+                    <TextBlock Text="{Binding TotalDebit, StringFormat='{}{0:N2} GNF'}"
                                FontWeight="Bold" 
                                FontSize="16"
                                Foreground="#388E3C"
@@ -389,7 +389,7 @@
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="30,0,0,0">
                     <TextBlock Text="Total Crédit:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding TotalCredit, StringFormat='{}{0:N0} GNF'}" 
+                    <TextBlock Text="{Binding TotalCredit, StringFormat='{}{0:N2} GNF'}"
                                FontWeight="Bold" 
                                FontSize="16"
                                Foreground="#D32F2F"
@@ -398,7 +398,7 @@
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="30,0,0,0">
                     <TextBlock Text="Différence:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="{Binding Difference, StringFormat='{}{0:N0} GNF'}" 
+                    <TextBlock Text="{Binding Difference, StringFormat='{}{0:N2} GNF'}"
                                FontWeight="Bold" 
                                FontSize="16"
                                VerticalAlignment="Center">
@@ -503,7 +503,7 @@
                             <!-- Montant -->
                             <TextBox materialDesign:HintAssist.Hint="Montant*"
                                      Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                     Text="{Binding DialogEcriture.Montant, Mode=TwoWay, StringFormat=N0}"
+                                     Text="{Binding DialogEcriture.Montant, Mode=TwoWay, StringFormat=N2}"
                                      Margin="0,0,0,15"/>
 
                             <TextBlock Text="* Champs obligatoires" 

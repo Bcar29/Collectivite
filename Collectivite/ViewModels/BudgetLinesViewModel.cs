@@ -1522,7 +1522,7 @@ namespace Collectivite.ViewModels
                 IsEditMode = true;
                 _currentLine = line;
                 SelectedNomenclature = null;
-                MontantPrevu = line.MontantPrevu.ToString();
+                MontantPrevu = line.MontantPrevu.ToString("F2");
 
                 OnPropertyChanged(nameof(NomenclatureLibelle));
 

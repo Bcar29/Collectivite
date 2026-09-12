@@ -412,6 +412,25 @@ namespace Collectivite.Services
                     "Nouveau Mandat",
                     $"mandat créé | ID: {mandat.Id} | Numero : {mandat.NumeroMandat} | Montant: {mandat.MontantNet:N0}",
                     SessionManager.CurrentUser?.Username ?? "SYSTEM");
+
+                // Notification in-app : ne doit jamais faire échouer la création du mandat.
+                try
+                {
+                    await new NotificationCenterService().CreerDepuisTemplateAsync(
+                        "Mandat.Cree",
+                        EntityTypes.Mandat,
+                        newMandat.Id,
+                        new Dictionary<string, string>
+                        {
+                            ["NumeroMandat"] = newMandat.NumeroMandat,
+                            ["MontantNet"] = newMandat.MontantNet.ToString("N2")
+                        });
+                }
+                catch (Exception exNotif)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Notification Mandat.Cree ignorée : {exNotif.Message}");
+                }
+
                 // -------------------------------
                 // 7️⃣ RECHARGER LE MANDAT COMPLET
                 // -------------------------------

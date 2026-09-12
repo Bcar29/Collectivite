@@ -1,0 +1,301 @@
+<Page x:Class="Collectivite.Views.Pages.ConfigurationEntitePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+      xmlns:viewModels="clr-namespace:Collectivite.ViewModels"
+      xmlns:utils="clr-namespace:Collectivite.Utils"
+      Language="fr-FR"
+      Background="#F5F5F5">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <utils:BoolToTextConverter x:Key="BoolToTextConverter"/>
+        <utils:ZeroToVisibleConverter x:Key="ZeroToVisibleConverter"/>
+        <utils:EnumToVisibilityConverter x:Key="EnumToVisibilityConverter"/>
+    </Page.Resources>
+
+    <Page.DataContext>
+        <viewModels:ConfigurationEntiteViewModel/>
+    </Page.DataContext>
+
+    <Grid>
+        <!-- Loading overlay -->
+        <Grid Background="#80000000"
+              Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"
+              Panel.ZIndex="999">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                             Value="0"
+                             IsIndeterminate="True"
+                             Width="60"
+                             Height="60"/>
+                <TextBlock Text="Chargement..."
+                           Foreground="White"
+                           FontSize="16"
+                           Margin="0,20,0,0"
+                           HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,15">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                        <materialDesign:PackIcon Kind="TuneVariant"
+                                                 Width="32"
+                                                 Height="32"
+                                                 Foreground="#1976D2"
+                                                 VerticalAlignment="Center"/>
+                        <TextBlock Text="Configuration des modèles"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Margin="10,0,0,0"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Command="{Binding LoadCommand}"
+                                Height="36">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Refresh" Margin="0,0,5,0" />
+                                <TextBlock Text="Rafraîchir" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+
+                <TextBlock Margin="42,8,0,0"
+                           Foreground="#666" TextWrapping="Wrap"
+                           Text="Active ou désactive les champs dynamiques et les pièces jointes par modèle, et ajuste leurs limites. Aucune intervention en base n'est nécessaire pour un modèle déjà listé ci-dessous."/>
+            </StackPanel>
+
+            <!-- DataGrid -->
+            <materialDesign:Card Grid.Row="1" Padding="0">
+                <DataGrid ItemsSource="{Binding Configurations}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          materialDesign:DataGridAssist.CellPadding="13 8 8 8">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Modèle" Binding="{Binding Libelle}" Width="200"/>
+                        <DataGridTextColumn Header="Champs dynamiques" Width="150"
+                                            Binding="{Binding ChampsDynamiquesActifs, Converter={StaticResource BoolToTextConverter}, ConverterParameter='Activés;Désactivés'}"/>
+                        <DataGridTextColumn Header="Pièces jointes" Width="150"
+                                            Binding="{Binding PiecesJointesActives, Converter={StaticResource BoolToTextConverter}, ConverterParameter='Activées;Désactivées'}"/>
+                        <DataGridTextColumn Header="Nb max fichiers" Binding="{Binding NombreMaxFichiers}" Width="130"/>
+                        <DataGridTextColumn Header="Taille max (Mo)" Binding="{Binding TailleMaxFichierMo}" Width="130"/>
+                        <DataGridTextColumn Header="Extensions autorisées" Binding="{Binding ExtensionsAutorisees}" Width="*" MinWidth="180"/>
+
+                        <DataGridTemplateColumn Header="Actions" Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <materialDesign:PopupBox Style="{StaticResource RowActionsPopupBoxStyle}">
+                                        <StackPanel>
+                                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                                    Command="{Binding DataContext.OpenEditDialogCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BoolToVis}}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <materialDesign:PackIcon Kind="Pencil" Foreground="#1976D2" Margin="0,0,10,0"/>
+                                                    <TextBlock Text="Modifier"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource PopupMenuItemButtonStyle}"
+                                                    Command="{Binding DataContext.OpenChampsDialogCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    Visibility="{Binding DataContext.CanManageChamps, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BoolToVis}}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <materialDesign:PackIcon Kind="FormTextbox" Foreground="#1976D2" Margin="0,0,10,0"/>
+                                                    <TextBlock Text="Champs dynamiques"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </materialDesign:PopupBox>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </materialDesign:Card>
+        </Grid>
+
+        <!-- Dialog d'édition de la configuration -->
+        <materialDesign:DialogHost IsOpen="{Binding IsDialogOpen}"
+                                   CloseOnClickAway="False"
+                                   Panel.ZIndex="1000">
+            <materialDesign:DialogHost.DialogContent>
+                <StackPanel Width="480" Margin="20">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                        <materialDesign:PackIcon Kind="TuneVariant"
+                                                 Width="24"
+                                                 Height="24"
+                                                 Foreground="#1976D2"
+                                                 Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding DialogConfiguration.Libelle}"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"/>
+                    </StackPanel>
+
+                    <CheckBox Content="Champs dynamiques activés"
+                              IsChecked="{Binding DialogConfiguration.ChampsDynamiquesActifs}"
+                              Margin="0,0,0,15"/>
+
+                    <CheckBox Content="Pièces jointes activées"
+                              IsChecked="{Binding DialogConfiguration.PiecesJointesActives}"
+                              Margin="0,0,0,15"/>
+
+                    <TextBox materialDesign:HintAssist.Hint="Nombre maximal de fichiers (5 au plus)"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding DialogConfiguration.NombreMaxFichiers, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,15"/>
+
+                    <TextBox materialDesign:HintAssist.Hint="Taille maximale par fichier (Mo)"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding DialogConfiguration.TailleMaxFichierMo, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,15"/>
+
+                    <TextBox materialDesign:HintAssist.Hint="Extensions autorisées (séparées par des virgules)"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding DialogConfiguration.ExtensionsAutorisees, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,20"/>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource MaterialDesignFlatButton}"
+                                Content="Annuler"
+                                Command="{Binding CloseDialogCommand}"
+                                Margin="0,0,10,0"
+                                Width="110"/>
+
+                        <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                                Content="Enregistrer"
+                                Command="{Binding SaveCommand}"
+                                Width="140"/>
+                    </StackPanel>
+                </StackPanel>
+            </materialDesign:DialogHost.DialogContent>
+        </materialDesign:DialogHost>
+
+        <!-- Dialog de gestion des champs dynamiques du modèle sélectionné -->
+        <materialDesign:DialogHost IsOpen="{Binding IsChampsDialogOpen}"
+                                   CloseOnClickAway="False"
+                                   Panel.ZIndex="1001">
+            <materialDesign:DialogHost.DialogContent>
+                <StackPanel Width="560" Margin="20">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+                        <materialDesign:PackIcon Kind="FormTextbox"
+                                                 Width="24"
+                                                 Height="24"
+                                                 Foreground="#1976D2"
+                                                 Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding ChampsDialogTitle}"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"/>
+                    </StackPanel>
+
+                    <!-- Liste des champs existants -->
+                    <ScrollViewer MaxHeight="220" Margin="0,0,0,15">
+                        <ItemsControl ItemsSource="{Binding ChampsDuModele}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="#E0E0E0" BorderThickness="0,0,0,1" Padding="0,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock FontWeight="SemiBold">
+                                                    <Run Text="{Binding Libelle, Mode=OneWay}"/>
+                                                    <Run Text=" ("/>
+                                                    <Run Text="{Binding Code, Mode=OneWay}"/>
+                                                    <Run Text=")"/>
+                                                </TextBlock>
+                                                <TextBlock FontSize="12" Foreground="#666">
+                                                    <Run Text="{Binding TypeDonnee, Mode=OneWay}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="Obligatoire"
+                                                       FontSize="12"
+                                                       Foreground="#1976D2"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,10,0"
+                                                       Visibility="{Binding Obligatoire, Converter={StaticResource BoolToVis}}"/>
+
+                                            <Button Grid.Column="2"
+                                                    Style="{StaticResource MaterialDesignIconButton}"
+                                                    Command="{Binding DataContext.SupprimerChampCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip="Supprimer">
+                                                <materialDesign:PackIcon Kind="TrashCanOutline" Width="18" Height="18" Foreground="#D32F2F"/>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <TextBlock Text="Aucun champ dynamique pour ce modèle."
+                               FontStyle="Italic"
+                               Foreground="#999"
+                               Visibility="{Binding ChampsDuModele.Count, Converter={StaticResource ZeroToVisibleConverter}}"
+                               Margin="0,0,0,15"/>
+
+                    <!-- Formulaire d'ajout -->
+                    <TextBlock Text="Ajouter un champ" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                    <TextBox materialDesign:HintAssist.Hint="Code technique (ex: NumeroDossier)"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding NouveauChamp.Code, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,12"/>
+
+                    <TextBox materialDesign:HintAssist.Hint="Libellé affiché"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding NouveauChamp.Libelle, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,0,12"/>
+
+                    <ComboBox materialDesign:HintAssist.Hint="Type de donnée"
+                              Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                              ItemsSource="{Binding TypesDisponibles}"
+                              SelectedItem="{Binding NouveauChamp.TypeDonnee}"
+                              Margin="0,0,0,12"/>
+
+                    <TextBox materialDesign:HintAssist.Hint="Options (Liste uniquement, séparées par des virgules)"
+                             Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                             Text="{Binding NouvellesOptionsTexte, UpdateSourceTrigger=PropertyChanged}"
+                             Visibility="{Binding NouveauChamp.TypeDonnee, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Liste}"
+                             Margin="0,0,0,12"/>
+
+                    <CheckBox Content="Champ obligatoire"
+                              IsChecked="{Binding NouveauChamp.Obligatoire}"
+                              Margin="0,0,0,15"/>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,15">
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Content="Ajouter le champ"
+                                Command="{Binding AjouterChampCommand}"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource MaterialDesignFlatButton}"
+                                Content="Fermer"
+                                Command="{Binding CloseChampsDialogCommand}"
+                                Width="120"/>
+                    </StackPanel>
+                </StackPanel>
+            </materialDesign:DialogHost.DialogContent>
+        </materialDesign:DialogHost>
+    </Grid>
+</Page>

@@ -22,6 +22,7 @@
         <local:PermissionToVisibilityConverter x:Key="PermissionToVisibilityConverter"/>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
         <local:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility"/>
+        <local:ZeroToVisibleConverter x:Key="ZeroToVisible"/>
 
         <!-- Style pour les boutons de menu -->
         <Style x:Key="MenuButtonStyle" TargetType="Button" BasedOn="{StaticResource MaterialDesignFlatButton}">
@@ -813,12 +814,36 @@
                                     <Button Style="{StaticResource MenuButtonStyle}"
                                             Click="UsersButton_Click">
                                         <StackPanel Orientation="Horizontal">
-                                            <materialDesign:PackIcon Kind="AccountGroup" 
+                                            <materialDesign:PackIcon Kind="AccountGroup"
                                                                     VerticalAlignment="Center"
                                                                     Width="22"
                                                                     Height="22"
                                                                     Margin="0,0,15,0"/>
                                             <TextBlock Text="Utilisateurs" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Style="{StaticResource MenuButtonStyle}"
+                                            Click="ConfigurationEntiteButton_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <materialDesign:PackIcon Kind="TuneVariant"
+                                                                    VerticalAlignment="Center"
+                                                                    Width="22"
+                                                                    Height="22"
+                                                                    Margin="0,0,15,0"/>
+                                            <TextBlock Text="Configuration des modèles" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Style="{StaticResource MenuButtonStyle}"
+                                            Click="NotificationTemplatesButton_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <materialDesign:PackIcon Kind="BellCogOutline"
+                                                                    VerticalAlignment="Center"
+                                                                    Width="22"
+                                                                    Height="22"
+                                                                    Margin="0,0,15,0"/>
+                                            <TextBlock Text="Configuration des notifications" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
@@ -835,6 +860,8 @@
                                         <MenuItem Header="Rôles" Click="RolesButton_Click"/>
                                         <MenuItem Header="Permissions" Click="PermissionsButton_Click"/>
                                         <MenuItem Header="Utilisateurs" Click="UsersButton_Click"/>
+                                        <MenuItem Header="Configuration des modèles" Click="ConfigurationEntiteButton_Click"/>
+                                        <MenuItem Header="Configuration des notifications" Click="NotificationTemplatesButton_Click"/>
                                     </ContextMenu>
                                 </Button.ContextMenu>
                                 <materialDesign:PackIcon Kind="ShieldAccount" Width="22" Height="22"/>
@@ -948,10 +975,110 @@
                             </Button.ContextMenu>
                         </Button>
 
+                        <!-- Notifications -->
+                        <materialDesign:PopupBox PlacementMode="BottomAndAlignRightEdges"
+                                               StaysOpen="False"
+                                               Margin="0,0,10,0">
+                            <materialDesign:PopupBox.ToggleContent>
+                                <Grid Width="36" Height="36">
+                                    <materialDesign:PackIcon Kind="BellOutline"
+                                                           Width="24" Height="24"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"/>
+                                    <Border Background="#F44336"
+                                           CornerRadius="9"
+                                           Width="18" Height="18"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Top"
+                                           Visibility="{Binding HasNotificationsNonLues, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding NombreNotificationsNonLues}"
+                                                 Foreground="White"
+                                                 FontSize="10"
+                                                 FontWeight="Bold"
+                                                 HorizontalAlignment="Center"
+                                                 VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                            </materialDesign:PopupBox.ToggleContent>
+                            <materialDesign:Card Width="380" MaxHeight="480">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="15,15,15,10">
+                                        <TextBlock Text="Notifications" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                                        <Button DockPanel.Dock="Right"
+                                               Content="Tout marquer comme lu"
+                                               Style="{StaticResource MaterialDesignFlatButton}"
+                                               FontSize="11"
+                                               Padding="6,0"
+                                               Command="{Binding MarquerToutesLuesCommand}"/>
+                                    </DockPanel>
+                                    <TextBlock DockPanel.Dock="Top"
+                                             Text="Aucune notification"
+                                             Foreground="#9E9E9E"
+                                             HorizontalAlignment="Center"
+                                             Margin="0,20,0,20"
+                                             Visibility="{Binding Notifications.Count, Converter={StaticResource ZeroToVisible}}"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding Notifications}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <!-- Border (et non Button) : le template Button MaterialDesign
+                                                         (ripple) plafonne la hauteur au lieu de s'adapter au contenu
+                                                         multi-ligne, ce qui rognait le titre et masquait le corps. -->
+                                                    <Border Padding="15,10"
+                                                           BorderThickness="0,0,0,1"
+                                                           BorderBrush="#EEEEEE"
+                                                           Background="Transparent"
+                                                           Cursor="Hand">
+                                                        <Border.InputBindings>
+                                                            <MouseBinding MouseAction="LeftClick"
+                                                                        Command="{Binding DataContext.OuvrirNotificationCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        CommandParameter="{Binding}"/>
+                                                        </Border.InputBindings>
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Style.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter Property="Background" Value="#F5F5F5"/>
+                                                                    </Trigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Titre}"
+                                                                     TextWrapping="Wrap">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="FontWeight" Value="Normal"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding EstLue}" Value="False">
+                                                                                <Setter Property="FontWeight" Value="Bold"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding Corps}"
+                                                                     TextWrapping="Wrap"
+                                                                     FontSize="12"
+                                                                     Foreground="#757575"
+                                                                     Margin="0,3,0,0"/>
+                                                            <TextBlock Text="{Binding DateCreation, StringFormat='dd/MM/yyyy HH:mm'}"
+                                                                     FontSize="10"
+                                                                     Foreground="#9E9E9E"
+                                                                     Margin="0,4,0,0"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </materialDesign:Card>
+                        </materialDesign:PopupBox>
 
                         <!-- Séparateur -->
-                        <Border Width="1" 
-                               Background="#E0E0E0" 
+                        <Border Width="1"
+                               Background="#E0E0E0"
                                Margin="10,15"
                                VerticalAlignment="Stretch"/>
 

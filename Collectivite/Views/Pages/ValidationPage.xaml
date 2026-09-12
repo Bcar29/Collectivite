@@ -292,7 +292,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="#FEF3C7" CornerRadius="4" Padding="8,4">
-                                                <TextBlock Text="{Binding MontantEngagement, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding MontantEngagement, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold" Foreground="#D97706" HorizontalAlignment="Right"/>
                                             </Border>
                                         </DataTemplate>
@@ -396,7 +396,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="#DBEAFE" CornerRadius="4" Padding="8,4">
-                                                <TextBlock Text="{Binding MontantNet, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding MontantNet, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold" Foreground="#2563EB" HorizontalAlignment="Right"/>
                                             </Border>
                                         </DataTemplate>
@@ -533,7 +533,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <Border Background="#D1FAE5" CornerRadius="4" Padding="8,4">
-                                                <TextBlock Text="{Binding MontantOrdre, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding MontantOrdre, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold" Foreground="#059669" HorizontalAlignment="Right"/>
                                             </Border>
                                         </DataTemplate>

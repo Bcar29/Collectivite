@@ -89,6 +89,21 @@ namespace Collectivite.Utils
             new Permission { Name = "Voir les documents de tiers", Code = "DocumentTiers.View", Description = "Permet de consulter les documents de tiers." },
             new Permission { Name = "Supprimer un document de tiers", Code = "DocumentTiers.Delete", Description = "Permet de supprimer un document de tiers." },
 
+            // ConfigurationEntite (champs dynamiques / pièces jointes activables par modèle)
+            new Permission { Name = "Voir les configurations de modèles", Code = "ConfigurationEntite.View", Description = "Permet de consulter la configuration des champs dynamiques et pièces jointes par modèle." },
+            new Permission { Name = "Modifier les configurations de modèles", Code = "ConfigurationEntite.Edit", Description = "Permet de modifier la configuration des champs dynamiques et pièces jointes par modèle." },
+
+            // ChampDynamique (définitions des champs additionnels)
+            new Permission { Name = "Gérer les champs dynamiques", Code = "ChampDynamique.Manage", Description = "Permet de créer/modifier/supprimer les champs dynamiques d'un modèle." },
+
+            // Notifications in-app (modèles configurables)
+            new Permission { Name = "Gérer les modèles de notification", Code = "Notification.Manage", Description = "Permet de configurer les modèles de notifications in-app (texte, destinataires, activation)." },
+
+            // PieceJointe (fichiers génériques attachés à un enregistrement)
+            new Permission { Name = "Voir les pièces jointes", Code = "PieceJointe.View", Description = "Permet de consulter et ouvrir les pièces jointes d'un enregistrement." },
+            new Permission { Name = "Ajouter une pièce jointe", Code = "PieceJointe.Create", Description = "Permet d'ajouter une pièce jointe à un enregistrement." },
+            new Permission { Name = "Supprimer une pièce jointe", Code = "PieceJointe.Delete", Description = "Permet de supprimer une pièce jointe d'un enregistrement." },
+
             // EcritureComptable
             new Permission { Name = "Créer une écriture comptable", Code = "EcritureComptable.Create", Description = "Permet de créer une écriture comptable." },
             new Permission { Name = "Modifier une écriture comptable", Code = "EcritureComptable.Edit", Description = "Permet de modifier une écriture comptable." },
@@ -252,7 +267,16 @@ namespace Collectivite.Utils
             "DetailCommune.Create", "DetailCommune.Edit", "DetailCommune.View", "DetailCommune.Delete",
             "Exercice.Create", "Exercice.Edit", "Exercice.View", "Exercice.Delete",
             "Nommenclature.Create", "Nommenclature.Edit", "Nommenclature.View", "Nommenclature.Delete",
-            "CompteComptable.Create", "CompteComptable.Edit", "CompteComptable.View", "CompteComptable.Delete"
+            "CompteComptable.Create", "CompteComptable.Edit", "CompteComptable.View", "CompteComptable.Delete",
+            "ConfigurationEntite.View", "ConfigurationEntite.Edit", "ChampDynamique.Manage",
+            "Notification.Manage"
+        };
+
+        // Champs dynamiques et pièces jointes : transverses, ajoutés partout où un modèle
+        // configurable peut être édité (saisie de pièces, gestion des tiers, dettes/créances).
+        private static readonly string[] ChampsEtPiecesJointes = new[]
+        {
+            "PieceJointe.View", "PieceJointe.Create", "PieceJointe.Delete"
         };
 
         private static readonly string[] GestionTiers = new[]
@@ -279,6 +303,7 @@ namespace Collectivite.Utils
             .Concat(GestionTiers)
             .Concat(DettesCreances)
             .Concat(CompteBancaire)
+            .Concat(ChampsEtPiecesJointes)
             .Distinct()
             .ToArray();
 
@@ -288,6 +313,7 @@ namespace Collectivite.Utils
             .Concat(GestionTiers)
             .Concat(DettesCreances)
             .Concat(CompteBancaire)
+            .Concat(ChampsEtPiecesJointes)
             .Distinct()
             .ToArray();
 
@@ -307,6 +333,23 @@ namespace Collectivite.Utils
             // Admin : traité séparément ci-dessous (toutes les permissions, module Sécurité exclusif)
         };
 
+        // ───────────── Configurations par défaut des modèles (champs dynamiques / pièces jointes) ─────────────
+        // Une ligne par modèle configurable connu (voir Models.EntityTypes). Tout est désactivé par défaut,
+        // sauf Facture qui sert d'implémentation de référence. Un administrateur peut ensuite activer/désactiver
+        // chaque modèle et ajuster ses limites depuis l'écran de configuration, sans intervention en base.
+        private static readonly ConfigurationEntite[] DefaultConfigurationsEntites =
+        {
+            new ConfigurationEntite { EntityType = EntityTypes.Facture, Libelle = "Facture", ChampsDynamiquesActifs = true, PiecesJointesActives = true, NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.Mandat, Libelle = "Mandat", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.Engagement, Libelle = "Engagement", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.OrdreRecette, Libelle = "Ordre de recette", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.BonCommande, Libelle = "Bon de commande", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.ExpressionBesoin, Libelle = "Expression de besoin", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.Tiers, Libelle = "Tiers", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.BudgetPrimitif, Libelle = "Budget primitif", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+            new ConfigurationEntite { EntityType = EntityTypes.Mouvement, Libelle = "Mouvement", NombreMaxFichiers = 5, TailleMaxFichierMo = 5 },
+        };
+
         public static void Seed(AppDbContext db)
         {
             //db.Database.Migrate();
@@ -323,6 +366,29 @@ namespace Collectivite.Utils
                         Name = permission.Name,
                         Code = permission.Code,
                         Description = permission.Description
+                    });
+                }
+            }
+
+            db.SaveChanges();
+
+            // ═══════════════════════════════════════════════════════════
+            // 1bis. CONFIGURATIONS DES MODÈLES (champs dynamiques / pièces jointes)
+            // ═══════════════════════════════════════════════════════════
+            foreach (var configuration in DefaultConfigurationsEntites)
+            {
+                if (!db.ConfigurationsEntites.Any(c => c.EntityType == configuration.EntityType))
+                {
+                    db.ConfigurationsEntites.Add(new ConfigurationEntite
+                    {
+                        EntityType = configuration.EntityType,
+                        Libelle = configuration.Libelle,
+                        ChampsDynamiquesActifs = configuration.ChampsDynamiquesActifs,
+                        PiecesJointesActives = configuration.PiecesJointesActives,
+                        NombreMaxFichiers = configuration.NombreMaxFichiers,
+                        TailleMaxFichierMo = configuration.TailleMaxFichierMo,
+                        ExtensionsAutorisees = configuration.ExtensionsAutorisees,
+                        IsActive = true
                     });
                 }
             }

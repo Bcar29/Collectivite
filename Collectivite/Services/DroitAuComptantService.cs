@@ -218,14 +218,15 @@ namespace Collectivite.Services
                     if (compteTresorerie == null)
                         return (false, "Compte de trésorerie introuvable.");
 
-                    // 🔹 Numéro d’ordre
-                    var numeroOrdre =
-                        await GenererNumeroOrdreAsync(context, exercice.Id);
+                    // 🔹 Numéro d’ordre — même registre séquentiel unique que le droit constaté
+                    // (OrdreRecetteService.GenererProchainNumeroOrdreAsync), seule l'origine
+                    // diffère. Quelques tentatives en cas de collision avec une création
+                    // concurrente (protégé par l'index unique en base).
+                    var annee = exercice.GetAnnee() ?? DateTime.Now.Year;
 
                     // 1️⃣ OrdreRecette
                     var ordreRecette = new OrdreRecette
                     {
-                        NumeroOrdre = numeroOrdre,
                         DateOrdre = dto.DateOrdre.ToDateTime(TimeOnly.MaxValue),
                         MontantOrdre = dto.Montant,
                         MontantOrdreLettre = Convertir.ConvertirNombreEnLettres((long)dto.Montant),
@@ -234,11 +235,28 @@ namespace Collectivite.Services
                         BudgetLineId = dto.BudgetLineId,
                         TiersId = dto.TiersId,
                         ExerciceId = exercice.Id,
-                        CommuneId = commune
+                        CommuneId = commune,
+                        Origine = OrdreRecette.OrigineOrdre.DroitAuComptant
                     };
 
-                    context.OrdreRecettes.Add(ordreRecette);
-                    await context.SaveChangesAsync();
+                    const int maxTentatives = 5;
+                    for (int tentative = 1; tentative <= maxTentatives; tentative++)
+                    {
+                        ordreRecette.NumeroOrdre = await OrdreRecetteService.GenererProchainNumeroOrdreAsync(context, annee);
+
+                        try
+                        {
+                            context.OrdreRecettes.Add(ordreRecette);
+                            await context.SaveChangesAsync();
+                            break;
+                        }
+                        catch (DbUpdateException) when (tentative < maxTentatives)
+                        {
+                            context.Entry(ordreRecette).State = EntityState.Detached;
+                        }
+                    }
+
+                    var numeroOrdre = ordreRecette.NumeroOrdre;
 
                     // 2️⃣ Mouvement
                     var mouvement = new Mouvement
@@ -530,18 +548,6 @@ namespace Collectivite.Services
                 .OrderBy(c => c.NumeroCompte.Length)
                 .ThenBy(c => c.NumeroCompte)
                 .FirstOrDefaultAsync();
-        }
-
-        /// <summary>
-        /// Génère le prochain numéro d'ordre
-        /// </summary>
-        private async Task<string> GenererNumeroOrdreAsync(AppDbContext context, int exerciceId)
-        {
-            var count = await context.OrdreRecettes
-                .Where(o => o.ExerciceId == exerciceId)
-                .CountAsync();
-
-            return $"DAC-{DateTime.Now:yyyy}-{(count + 1):D4}";
         }
 
         /// <summary>

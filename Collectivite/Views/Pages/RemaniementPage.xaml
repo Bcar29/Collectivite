@@ -192,13 +192,13 @@
                                 <DataGridTextColumn Header="Paragraphe" Binding="{Binding BudgetLine.Nommenclature.Paragraphe}" Width="100"/>
                                 <DataGridTextColumn Header="S-Paragraphe" Binding="{Binding BudgetLine.Nommenclature.SousParagraphe}" Width="120"/>
                                 <DataGridTextColumn Header="Intitulé" Binding="{Binding BudgetLine.Nommenclature.Intitule}" Width="*" MinWidth="200"/>
-                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N0} GNF}" Width="140"/>
+                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N2} GNF}" Width="140"/>
 
                                 <DataGridTemplateColumn Header="Remaniements" Width="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold"
                                                            Foreground="{Binding BudgetLine.VariationTotale, Converter={StaticResource VariationToBrushConverter}}"
                                                            HorizontalAlignment="Right"/>
@@ -211,7 +211,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N0} GNF}" Width="150"/>
+                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}" Width="150"/>
 
                                 <DataGridTemplateColumn Header="Actions" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -338,13 +338,13 @@
                                 <DataGridTextColumn Header="Paragraphe" Binding="{Binding BudgetLine.Nommenclature.Paragraphe}" Width="100"/>
                                 <DataGridTextColumn Header="S-Paragraphe" Binding="{Binding BudgetLine.Nommenclature.SousParagraphe}" Width="120"/>
                                 <DataGridTextColumn Header="Intitulé" Binding="{Binding BudgetLine.Nommenclature.Intitule}" Width="*" MinWidth="200"/>
-                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N0} GNF}" Width="140"/>
+                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N2} GNF}" Width="140"/>
 
                                 <DataGridTemplateColumn Header="Remaniements" Width="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold"
                                                            Foreground="{Binding BudgetLine.VariationTotale, Converter={StaticResource VariationToBrushConverter}}"
                                                            HorizontalAlignment="Right"/>
@@ -357,7 +357,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N0} GNF}" Width="150"/>
+                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}" Width="150"/>
 
                                 <DataGridTemplateColumn Header="Actions" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -482,13 +482,13 @@
                                 <DataGridTextColumn Header="Paragraphe" Binding="{Binding BudgetLine.Nommenclature.Paragraphe}" Width="100"/>
                                 <DataGridTextColumn Header="S-Paragraphe" Binding="{Binding BudgetLine.Nommenclature.SousParagraphe}" Width="120"/>
                                 <DataGridTextColumn Header="Intitulé" Binding="{Binding BudgetLine.Nommenclature.Intitule}" Width="*" MinWidth="200"/>
-                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N0} GNF}" Width="140"/>
+                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N2} GNF}" Width="140"/>
 
                                 <DataGridTemplateColumn Header="Remaniements" Width="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold"
                                                            Foreground="{Binding BudgetLine.VariationTotale, Converter={StaticResource VariationToBrushConverter}}"
                                                            HorizontalAlignment="Right"/>
@@ -501,7 +501,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N0} GNF}" Width="150"/>
+                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}" Width="150"/>
 
                                 <DataGridTemplateColumn Header="Actions" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -626,13 +626,13 @@
                                 <DataGridTextColumn Header="Paragraphe" Binding="{Binding BudgetLine.Nommenclature.Paragraphe}" Width="100"/>
                                 <DataGridTextColumn Header="S-Paragraphe" Binding="{Binding BudgetLine.Nommenclature.SousParagraphe}" Width="120"/>
                                 <DataGridTextColumn Header="Intitulé" Binding="{Binding BudgetLine.Nommenclature.Intitule}" Width="*" MinWidth="200"/>
-                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N0} GNF}" Width="140"/>
+                                <DataGridTextColumn Header="Montant prévu" Binding="{Binding BudgetLine.MontantPrevu, StringFormat={}{0:N2} GNF}" Width="140"/>
 
                                 <DataGridTemplateColumn Header="Remaniements" Width="180">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel>
-                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding BudgetLine.VariationTotale, StringFormat={}{0:N2} GNF}"
                                                            FontWeight="Bold"
                                                            Foreground="{Binding BudgetLine.VariationTotale, Converter={StaticResource VariationToBrushConverter}}"
                                                            HorizontalAlignment="Right"/>
@@ -645,7 +645,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
 
-                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N0} GNF}" Width="150"/>
+                                <DataGridTextColumn Header="Montant définitif" Binding="{Binding BudgetLine.MontantDefinitif, StringFormat={}{0:N2} GNF}" Width="150"/>
 
                                 <DataGridTemplateColumn Header="Actions" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -733,14 +733,14 @@
                                 <TextBlock Text="Montant prévu :"
                                            FontWeight="SemiBold"
                                            Foreground="#455A64"/>
-                                <TextBlock Text="{Binding SelectedBudgetLine.MontantPrevu, StringFormat={}{0:N0} GNF}"
+                                <TextBlock Text="{Binding SelectedBudgetLine.MontantPrevu, StringFormat={}{0:N2} GNF}"
                                            Margin="6,0,20,0"
                                            Foreground="#455A64"/>
 
                                 <TextBlock Text="Montant définitif :"
                                            FontWeight="SemiBold"
                                            Foreground="#455A64"/>
-                                <TextBlock Text="{Binding SelectedBudgetLine.MontantActu, StringFormat={}{0:N0} GNF}"
+                                <TextBlock Text="{Binding SelectedBudgetLine.MontantActu, StringFormat={}{0:N2} GNF}"
                                            Margin="6,0,0,0"
                                            Foreground="#455A64"/>
                             </WrapPanel>
@@ -865,11 +865,11 @@
                                        TextWrapping="Wrap"/>
                             <WrapPanel Margin="0,10,0,0">
                                 <TextBlock Text="Montant prévu :" FontWeight="SemiBold" Foreground="#455A64"/>
-                                <TextBlock Text="{Binding DetailBudgetLine.MontantPrevu, StringFormat={}{0:N0} GNF}"
+                                <TextBlock Text="{Binding DetailBudgetLine.MontantPrevu, StringFormat={}{0:N2} GNF}"
                                            Margin="6,0,20,0"
                                            Foreground="#455A64"/>
                                 <TextBlock Text="Montant définitif :" FontWeight="SemiBold" Foreground="#455A64"/>
-                                <TextBlock Text="{Binding DetailBudgetLine.MontantActu, StringFormat={}{0:N0} GNF}"
+                                <TextBlock Text="{Binding DetailBudgetLine.MontantActu, StringFormat={}{0:N2} GNF}"
                                            Margin="6,0,0,0"
                                            Foreground="#455A64"/>
                             </WrapPanel>
@@ -913,7 +913,7 @@
                                                     Width="*"
                                                     MinWidth="200"/>
                                 <DataGridTextColumn Header="Montant"
-                                                    Binding="{Binding Montant, StringFormat={}{0:N0} GNF}"
+                                                    Binding="{Binding Montant, StringFormat={}{0:N2} GNF}"
                                                     Width="150"/>
                                 <DataGridTemplateColumn Header="Actions" Width="80">
                                     <DataGridTemplateColumn.CellTemplate>

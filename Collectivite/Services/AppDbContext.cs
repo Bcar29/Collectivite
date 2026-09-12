@@ -44,6 +44,16 @@ namespace Collectivite.Services
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
 
+        // Champs dynamiques et pièces jointes configurables par modèle
+        public DbSet<ConfigurationEntite> ConfigurationsEntites { get; set; }
+        public DbSet<ChampDynamiqueDefinition> ChampsDynamiquesDefinitions { get; set; }
+        public DbSet<ChampDynamiqueValeur> ChampsDynamiquesValeurs { get; set; }
+        public DbSet<PieceJointe> PiecesJointes { get; set; }
+
+        // Notifications in-app configurables par modèles
+        public DbSet<NotificationTemplate> NotificationTemplates { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+
         // Constructeur par défaut pour les migrations
         public AppDbContext() { }
 
@@ -315,6 +325,13 @@ namespace Collectivite.Services
                 .HasForeignKey(or => or.TiersId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Un seul registre séquentiel de numéros d'ordre, partagé entre droit constaté et
+            // droit au comptant : contrainte unique en base pour fermer toute fenêtre de
+            // concurrence entre les deux services de création.
+            modelBuilder.Entity<OrdreRecette>()
+                .HasIndex(or => or.NumeroOrdre)
+                .IsUnique();
+
             // ════════════════════════════════════════════════════════
             // 15️⃣ EcritureComptable ↔ Comptes / Mandats / OrdreRecette
             // ════════════════════════════════════════════════════════
@@ -469,7 +486,49 @@ namespace Collectivite.Services
             modelBuilder.Entity<DetailBonCommande>()
                 .Ignore(d => d.Total);
 
+            // ════════════════════════════════════════════════════════
+            // CHAMPS DYNAMIQUES & PIÈCES JOINTES CONFIGURABLES PAR MODÈLE
+            // ════════════════════════════════════════════════════════
+            // Pas de FK "dure" depuis EntityType vers les entités métier (Facture, Mandat, ...) :
+            // EntityType est un simple code (voir Models.EntityTypes), volontairement découplé du
+            // type C# pour ne pas figer le schéma quand un nouveau modèle est rendu configurable.
+            modelBuilder.Entity<ConfigurationEntite>()
+                .HasIndex(c => c.EntityType)
+                .IsUnique();
 
+            modelBuilder.Entity<ChampDynamiqueDefinition>()
+                .HasIndex(d => new { d.EntityType, d.Code })
+                .IsUnique();
+
+            modelBuilder.Entity<ChampDynamiqueValeur>()
+                .HasOne(v => v.Definition)
+                .WithMany()
+                .HasForeignKey(v => v.ChampDynamiqueDefinitionId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ChampDynamiqueValeur>()
+                .HasIndex(v => new { v.ChampDynamiqueDefinitionId, v.EntityId })
+                .IsUnique();
+
+            modelBuilder.Entity<ChampDynamiqueValeur>()
+                .HasIndex(v => new { v.EntityType, v.EntityId });
+
+            modelBuilder.Entity<PieceJointe>()
+                .HasIndex(p => new { p.EntityType, p.EntityId });
+
+            // Notifications in-app configurables par modèles
+            modelBuilder.Entity<NotificationTemplate>()
+                .HasIndex(t => t.Code)
+                .IsUnique();
+
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.Utilisateur)
+                .WithMany()
+                .HasForeignKey(n => n.UtilisateurId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Notification>()
+                .HasIndex(n => new { n.UtilisateurId, n.DateLecture });
         }
 
     }

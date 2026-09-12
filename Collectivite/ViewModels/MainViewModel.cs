@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using System.Linq;
 
 namespace Collectivite.ViewModels
@@ -27,6 +28,9 @@ namespace Collectivite.ViewModels
         private string _userPhone = "Téléphone non défini";
         private string _userRole = "Rôle non défini";
         private bool _isDisposed;
+        private readonly NotificationCenterService _notificationCenterService = new();
+        private DispatcherTimer? _notificationTimer;
+        private int _nombreNotificationsNonLues;
 
         public MainViewModel(AuthService authService)
         {
@@ -45,6 +49,10 @@ namespace Collectivite.ViewModels
             CloseMenuCommand = new RelayCommand(_ => IsMenuOpen = false);
             ToggleMenuCommand = new RelayCommand(_ => IsMenuCollapsed = !IsMenuCollapsed);
 
+            // Notifications in-app
+            OuvrirNotificationCommand = new RelayCommand<Notification>(async n => await OuvrirNotificationAsync(n));
+            MarquerToutesLuesCommand = new RelayCommand(async _ => await MarquerToutesLuesAsync());
+
             // S'abonner aux changements d'exercice
             _exerciceService.ExerciceChanged += OnExerciceChanged;
 
@@ -56,12 +64,38 @@ namespace Collectivite.ViewModels
 
             // Initialiser les données utilisateur
             InitializeUserData();
+
+            // Notifications : liste + compteur non lues chargés immédiatement, puis rafraîchis
+            // périodiquement (l'app est multi-utilisateurs sur une base partagée, sans backend
+            // temps réel — un polling léger suffit pour ce volume).
+            _ = RafraichirNotificationsAsync();
+            _notificationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _notificationTimer.Tick += async (_, _) => await RafraichirNotificationsAsync();
+            _notificationTimer.Start();
         }
 
         // Collection des exercices
         public ObservableCollection<Exercice> Exercices { get; } = new();
 
         public ICommand SelectExerciceCommand { get; }
+
+        // Notifications in-app
+        public ObservableCollection<Notification> Notifications { get; } = new();
+
+        public ICommand OuvrirNotificationCommand { get; }
+        public ICommand MarquerToutesLuesCommand { get; }
+
+        public int NombreNotificationsNonLues
+        {
+            get => _nombreNotificationsNonLues;
+            set
+            {
+                if (SetProperty(ref _nombreNotificationsNonLues, value))
+                    OnPropertyChanged(nameof(HasNotificationsNonLues));
+            }
+        }
+
+        public bool HasNotificationsNonLues => NombreNotificationsNonLues > 0;
         #region proprites
         public string CurrentPageTitle
         {
@@ -360,6 +394,75 @@ namespace Collectivite.ViewModels
             OnPropertyChanged(nameof(CurrentPageTitle));
         }
 
+        #region Notifications in-app
+
+        private async Task RafraichirNotificationsAsync()
+        {
+            try
+            {
+                var notifications = await _notificationCenterService.GetMesNotificationsAsync();
+
+                Notifications.Clear();
+                foreach (var n in notifications)
+                    Notifications.Add(n);
+
+                NombreNotificationsNonLues = await _notificationCenterService.GetNombreNonLuesAsync();
+            }
+            catch
+            {
+                // Silencieux : ne doit jamais perturber le reste de l'application.
+            }
+        }
+
+        private async Task OuvrirNotificationAsync(Notification? notification)
+        {
+            if (notification == null) return;
+
+            try
+            {
+                if (!notification.EstLue)
+                {
+                    await _notificationCenterService.MarquerCommeLuAsync(notification.Id);
+                    await RafraichirNotificationsAsync();
+                }
+
+                NaviguerVersEntite(notification.EntityType, notification.EntityId);
+            }
+            catch (Exception ex)
+            {
+                NotificationService.ShowError($"Erreur : {ex.Message}");
+            }
+        }
+
+        private async Task MarquerToutesLuesAsync()
+        {
+            try
+            {
+                await _notificationCenterService.MarquerToutesCommeLuesAsync();
+                await RafraichirNotificationsAsync();
+            }
+            catch (Exception ex)
+            {
+                NotificationService.ShowError($"Erreur : {ex.Message}");
+            }
+        }
+
+        private void NaviguerVersEntite(string entityType, int entityId)
+        {
+            switch (entityType)
+            {
+                case EntityTypes.Mandat:
+                    UpdatePageTitle("MANDAT - DÉTAILS");
+                    _navigationService.NavigateTo(new Views.Pages.MandatDetailPage(entityId));
+                    break;
+                default:
+                    NotificationService.ShowInfo("Navigation non disponible pour ce type d'élément.");
+                    break;
+            }
+        }
+
+        #endregion
+
         /// <summary>
         /// Rafraîchir la liste des exercices (utile après ajout/modification)
         /// </summary>
@@ -374,6 +477,8 @@ namespace Collectivite.ViewModels
             {
                 _exerciceService.ExerciceChanged -= OnExerciceChanged;
                 GlobalEvents.ExercicesListChanged -= OnExercicesListChanged;
+                _notificationTimer?.Stop();
+                _notificationTimer = null;
                 _isDisposed = true; ;
             }
         }

@@ -174,7 +174,7 @@
                         <DataGridTemplateColumn Header="Montant HT" Width="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding MontantHT, StringFormat={}{0:N0} GNF}"
+                                    <TextBlock Text="{Binding MontantHT, StringFormat={}{0:N2} GNF}"
                                                HorizontalAlignment="Right"
                                                Foreground="#666"/>
                                 </DataTemplate>
@@ -199,7 +199,7 @@
                                     <Border Background="#E3F2FD" 
                                             CornerRadius="4" 
                                             Padding="8,4">
-                                        <TextBlock Text="{Binding MontantTTC, StringFormat={}{0:N0} GNF}"
+                                        <TextBlock Text="{Binding MontantTTC, StringFormat={}{0:N2} GNF}"
                                                    FontWeight="Bold"
                                                    Foreground="#1976D2"
                                                    HorizontalAlignment="Right"/>
@@ -556,7 +556,7 @@
                                                                 <TextBox Grid.Column="4"
                                                                  materialDesign:HintAssist.Hint="Total"
                                                                  Style="{StaticResource ComputedFieldTextBoxStyle}"
-                                                                 Text="{Binding MontantTotal, StringFormat=N0}"
+                                                                 Text="{Binding MontantTotal, StringFormat=N2}"
                                                                  FontWeight="SemiBold"
                                                                  FontSize="13"/>
                                                             </Grid>
@@ -577,7 +577,7 @@
                                                    FontSize="13"
                                                    DockPanel.Dock="Left"
                                                    VerticalAlignment="Center"/>
-                                                <TextBlock Text="{Binding TotalDetails, StringFormat={}{0:N0} GNF}"
+                                                <TextBlock Text="{Binding TotalDetails, StringFormat={}{0:N2} GNF}"
                                                    FontWeight="Bold"
                                                    FontSize="15"
                                                    Foreground="{StaticResource AppPrimaryBrush}"
@@ -610,7 +610,7 @@
                                                    FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource AppMutedTextBrush}"
                                                    Margin="0,0,0,8"/>
-                                                <TextBox Text="{Binding DialogFacture.MontantHT, StringFormat=N0}"
+                                                <TextBox Text="{Binding DialogFacture.MontantHT, StringFormat=N2}"
                                                  Style="{StaticResource ComputedFieldTextBoxStyle}"
                                                  FontWeight="SemiBold"
                                                  FontSize="14"/>
@@ -641,7 +641,7 @@
                                                 <Border Background="{StaticResource AppPrimaryLightBrush}"
                                                 CornerRadius="6"
                                                 Padding="8">
-                                                    <TextBlock Text="{Binding MontantTTCCalcule, StringFormat={}{0:N0} GNF}"
+                                                    <TextBlock Text="{Binding MontantTTCCalcule, StringFormat={}{0:N2} GNF}"
                                                        FontWeight="Bold"
                                                        FontSize="16"
                                                        Foreground="{StaticResource AppPrimaryBrush}"

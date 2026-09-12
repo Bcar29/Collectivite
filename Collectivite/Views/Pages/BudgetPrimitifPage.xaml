@@ -388,7 +388,7 @@
                                                     <Border Background="{StaticResource AppSuccessLightBrush}" CornerRadius="8" Padding="14,10" Margin="0,0,10,0" MinWidth="150">
                                                         <StackPanel>
                                                             <TextBlock Text="Recettes" FontSize="11" Foreground="{StaticResource AppMutedTextBrush}"/>
-                                                            <TextBlock Text="{Binding MontantRecette, StringFormat={}{0:N0} GNF}"
+                                                            <TextBlock Text="{Binding MontantRecette, StringFormat={}{0:N2} GNF}"
                                                                        FontSize="15" FontWeight="SemiBold"
                                                                        Foreground="{StaticResource AppSuccessBrush}"/>
                                                         </StackPanel>
@@ -396,7 +396,7 @@
                                                     <Border Background="#FFEBEE" CornerRadius="8" Padding="14,10" Margin="0,0,10,0" MinWidth="150">
                                                         <StackPanel>
                                                             <TextBlock Text="Dépenses" FontSize="11" Foreground="{StaticResource AppMutedTextBrush}"/>
-                                                            <TextBlock Text="{Binding MontantDepense, StringFormat={}{0:N0} GNF}"
+                                                            <TextBlock Text="{Binding MontantDepense, StringFormat={}{0:N2} GNF}"
                                                                        FontSize="15" FontWeight="SemiBold"
                                                                        Foreground="{StaticResource AppDangerBrush}"/>
                                                         </StackPanel>
@@ -573,7 +573,7 @@
                                     <DataGridTextColumn Header="Chapitre" Binding="{Binding Nommenclature.Chapitre}" Width="150"/>
                                     <DataGridTextColumn Header="Intitulé" Binding="{Binding Nommenclature.Intitule}" Width="*"/>
                                     <DataGridTextColumn Header="Montant Définitif"
-                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N0} GNF}"
+                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                                         Width="200">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
@@ -618,7 +618,7 @@
                                     <DataGridTextColumn Header="Chapitre" Binding="{Binding Nommenclature.Chapitre}" Width="150"/>
                                     <DataGridTextColumn Header="Intitulé" Binding="{Binding Nommenclature.Intitule}" Width="*"/>
                                     <DataGridTextColumn Header="Montant Définitif"
-                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N0} GNF}"
+                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                                         Width="200">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
@@ -663,7 +663,7 @@
                                     <DataGridTextColumn Header="Chapitre" Binding="{Binding Nommenclature.Chapitre}" Width="150"/>
                                     <DataGridTextColumn Header="Intitulé" Binding="{Binding Nommenclature.Intitule}" Width="*"/>
                                     <DataGridTextColumn Header="Montant Définitif"
-                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N0} GNF}"
+                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                                         Width="200">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
@@ -708,7 +708,7 @@
                                     <DataGridTextColumn Header="Chapitre" Binding="{Binding Nommenclature.Chapitre}" Width="150"/>
                                     <DataGridTextColumn Header="Intitulé" Binding="{Binding Nommenclature.Intitule}" Width="*"/>
                                     <DataGridTextColumn Header="Montant Définitif"
-                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N0} GNF}"
+                                                        Binding="{Binding MontantDefinitif, StringFormat={}{0:N2} GNF}"
                                                         Width="200">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">

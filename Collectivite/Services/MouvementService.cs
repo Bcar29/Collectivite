@@ -275,6 +275,28 @@ namespace Collectivite.Services
                     // 6. Commit
                     await transaction.CommitAsync();
 
+                    // Notification in-app si le mandat est désormais intégralement payé. Ne doit
+                    // jamais faire échouer l'enregistrement du paiement (déjà commité).
+                    if (montantDejaPaye + dto.Montant >= mandat.MontantNet)
+                    {
+                        try
+                        {
+                            await new NotificationCenterService().CreerDepuisTemplateAsync(
+                                "Mandat.Paye",
+                                EntityTypes.Mandat,
+                                mandat.Id,
+                                new Dictionary<string, string>
+                                {
+                                    ["NumeroMandat"] = mandat.NumeroMandat,
+                                    ["MontantNet"] = mandat.MontantNet.ToString("N2")
+                                });
+                        }
+                        catch (Exception exNotif)
+                        {
+                            Debug.WriteLine($"Notification Mandat.Paye ignorée : {exNotif.Message}");
+                        }
+                    }
+
                     return (
                         true,
                         $"Paiement de {dto.Montant:N0} GNF enregistré avec succès sur le mandat {mandat.NumeroMandat}.",

@@ -226,7 +226,7 @@
                                            FontSize="11"
                                            Foreground="#757575"
                                            Margin="0,0,0,5"/>
-                                <TextBlock Text="{Binding Mandat.MontantBrut, StringFormat={}{0:N0} GNF}"
+                                <TextBlock Text="{Binding Mandat.MontantBrut, StringFormat={}{0:N2} GNF}"
                                            FontSize="18"
                                            FontWeight="Bold"
                                            Foreground="#424242"/>
@@ -251,7 +251,7 @@
                                            Foreground="#757575"
                                            Margin="0,0,0,5"/>
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding TotalPrecomptes, StringFormat={}{0:N0} GNF, Mode=OneWay}"
+                                    <TextBlock Text="{Binding TotalPrecomptes, StringFormat={}{0:N2} GNF, Mode=OneWay}"
                                                FontSize="18"
                                                FontWeight="Bold"
                                                Foreground="#F57C00"/>
@@ -352,7 +352,7 @@
                                                FontSize="11"
                                                Foreground="#388E3C"
                                                FontWeight="SemiBold"/>
-                                    <TextBlock Text="{Binding Mandat.MontantNet, StringFormat={}{0:N0} GNF}"
+                                    <TextBlock Text="{Binding Mandat.MontantNet, StringFormat={}{0:N2} GNF}"
                                                FontSize="22"
                                                FontWeight="Bold"
                                                Foreground="#2E7D32"/>
