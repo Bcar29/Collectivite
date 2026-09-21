@@ -73,11 +73,13 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
-                            <!-- Numéro -->
+                            <!-- Numéro (généré automatiquement par le serveur à l'enregistrement) -->
                             <TextBox Grid.Row="0" Grid.Column="0"
-                                     materialDesign:HintAssist.Hint="N° Expression de Besoin *"
+                                     materialDesign:HintAssist.Hint="N° Expression de Besoin (automatique)"
                                      Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                     Text="{Binding ExpressionBesoin.Numero, UpdateSourceTrigger=PropertyChanged}"
+                                     Text="{Binding ExpressionBesoin.Numero, Mode=OneWay}"
+                                     IsReadOnly="True"
+                                     Background="#F0F0F0"
                                      Margin="0,0,0,15"/>
 
                             <!-- Date -->

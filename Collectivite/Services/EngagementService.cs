@@ -51,6 +51,45 @@ namespace Collectivite.Services
                 .OrderByDescending(e => e.DateEngagement)
                 .ToListAsync();
         }
+        /// <summary>
+        /// Récupère les engagements de l'exercice courant, paginés. À utiliser pour la liste des
+        /// engagements (page dédiée) ; <see cref="GetAllEngagementsAsync"/> reste utilisé tel quel
+        /// là où la liste complète sert de sélecteur (ex. filtre de la liste des mandats).
+        /// </summary>
+        public async Task<(List<Engagement> Items, int TotalCount)> GetEngagementsPagedAsync(int pageNumber = 1, int pageSize = 20)
+        {
+            if (!SessionManager.HasPermission("Engagement.View"))
+                throw new UnauthorizedAccessException("Permission Engagement.View requise pour consulter les engagements.");
+
+            using var context = CreateContext();
+            var exerciceService = ExerciceService.Instance;
+
+            if (exerciceService.CurrentExercice == null)
+                return (new List<Engagement>(), 0);
+
+            var query = context.Engagements
+                .Where(e => e.ExerciceId == exerciceService.CurrentExercice.Id)
+                .AsNoTracking();
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
+                .Include(e => e.Exercice)
+                .Include(e => e.Commune)
+                .Include(e => e.BudgetLine)
+                    .ThenInclude(bl => bl.Nommenclature)
+                .Include(e => e.Tiers)
+                .Include(e => e.Facture)
+                .Include(e => e.BonCommande)
+                .OrderByDescending(e => e.DateEngagement)
+                .ThenByDescending(e => e.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return (items, totalCount);
+        }
+
         public async Task<List<Engagement>> GetEngagementsForMandatAsync()
         {
 
@@ -109,25 +148,35 @@ namespace Collectivite.Services
         }
 
         /// <summary>
-        /// Récupère les engagements par exercice
+        /// Récupère les engagements par exercice, paginés (seul consommateur : la liste des
+        /// engagements filtrée par exercice).
         /// </summary>
-        public async Task<List<Engagement>> GetEngagementsByExerciceAsync(int exerciceId)
+        public async Task<(List<Engagement> Items, int TotalCount)> GetEngagementsByExerciceAsync(int exerciceId, int pageNumber = 1, int pageSize = 20)
         {
             if (!SessionManager.HasPermission("Engagement.View"))
                 throw new UnauthorizedAccessException("Permission Engagement.View requise pour consulter les engagements.");
 
             using var context = CreateContext();
 
-            return await context.Engagements
+            var query = context.Engagements
+                .Where(e => e.ExerciceId == exerciceId)
+                .AsNoTracking();
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
                 .Include(e => e.Exercice)
                 .Include(e => e.Commune)
                 .Include(e => e.BudgetLine)
                     .ThenInclude(bl => bl.Nommenclature)
                 .Include(e => e.Tiers)
-                .Where(e => e.ExerciceId == exerciceId)
-                .AsNoTracking()
                 .OrderByDescending(e => e.DateEngagement)
+                .ThenByDescending(e => e.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            return (items, totalCount);
         }
 
         /// <summary>
@@ -177,36 +226,45 @@ namespace Collectivite.Services
         /// <summary>
         /// Recherche des engagements
         /// </summary>
-        public async Task<List<Engagement>> SearchEngagementsAsync(string searchTerm)
+        public async Task<(List<Engagement> Items, int TotalCount)> SearchEngagementsAsync(string searchTerm, int pageNumber = 1, int pageSize = 20)
         {
             if (!SessionManager.HasPermission("Engagement.View"))
                 throw new UnauthorizedAccessException("Permission Engagement.View requise pour rechercher des engagements.");
 
-            using var context = CreateContext();
-
             if (string.IsNullOrWhiteSpace(searchTerm))
-                return await GetAllEngagementsAsync();
+                return await GetEngagementsPagedAsync(pageNumber, pageSize);
+
+            using var context = CreateContext();
 
             var exerciceService = ExerciceService.Instance;
             if (exerciceService.CurrentExercice == null)
             {
-                return new List<Engagement>();
+                return (new List<Engagement>(), 0);
             }
 
             searchTerm = searchTerm.ToLower();
 
-            return await context.Engagements
+            var query = context.Engagements
                 .Where(e => e.ExerciceId == exerciceService.CurrentExercice.Id)
+                .Where(e => e.Objet.ToLower().Contains(searchTerm) ||
+                           e.BudgetLine.Nommenclature.Intitule!.ToLower().Contains(searchTerm))
+                .AsNoTracking();
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query
                 .Include(e => e.Exercice)
                 .Include(e => e.Commune)
                 .Include(e => e.BudgetLine)
                     .ThenInclude(bl => bl.Nommenclature)
                 .Include(e => e.Tiers)
-                .Where(e => e.Objet.ToLower().Contains(searchTerm) ||
-                           e.BudgetLine.Nommenclature.Intitule!.ToLower().Contains(searchTerm))
-                .AsNoTracking()
                 .OrderByDescending(e => e.DateEngagement)
+                .ThenByDescending(e => e.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
+
+            return (items, totalCount);
         }
 
         #endregion

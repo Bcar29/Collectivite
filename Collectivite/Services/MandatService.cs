@@ -21,38 +21,39 @@ namespace Collectivite.Services
         #region Génération de numéro
 
         /// <summary>
-        /// Génère le prochain numéro de mandat (format: M-YYYY-0001)
+        /// Génère le prochain numéro de mandat (aperçu affiché dans le formulaire de création).
+        /// Le numéro réellement persisté est toujours regénéré au moment de l'enregistrement via
+        /// <see cref="GenererProchainNumeroMandatAsync"/>.
         /// </summary>
         public async Task<string> GenerateNextNumeroAsync()
         {
             using var context = CreateContext();
+            var year = ExerciceService.Instance.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
+            return await GenererProchainNumeroMandatAsync(context, year);
+        }
 
-            var exerciceService = ExerciceService.Instance;
-            var year = exerciceService.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
-            var prefix = $"MD-{year}-";
+        /// <summary>
+        /// Génère le prochain numéro de mandat (format MD-{année}-{séquence sur 4 chiffres}), en se
+        /// basant sur le plus grand numéro déjà attribué pour cette année.
+        /// </summary>
+        public static async Task<string> GenererProchainNumeroMandatAsync(AppDbContext context, int annee)
+        {
+            var prefix = $"MD-{annee}-";
 
-            // Récupérer tous les mandats de l'année en cours
-            var mandatsThisYear = await context.Mandats
+            var numerosExistants = await context.Mandats
                 .Where(m => m.NumeroMandat.StartsWith(prefix))
-                .OrderByDescending(m => m.NumeroMandat)
+                .Select(m => m.NumeroMandat)
                 .ToListAsync();
 
-            if (!mandatsThisYear.Any())
+            int maxSequence = 0;
+            foreach (var numero in numerosExistants)
             {
-                return $"{prefix}0001";
+                var suffixe = numero.Substring(numero.LastIndexOf('-') + 1);
+                if (int.TryParse(suffixe, out int seq) && seq > maxSequence)
+                    maxSequence = seq;
             }
 
-            // Extraire le dernier numéro et incrémenter
-            var lastNumero = mandatsThisYear.First().NumeroMandat;
-            var lastSequence = lastNumero.Substring(lastNumero.LastIndexOf('-') + 1);
-
-            if (int.TryParse(lastSequence, out int sequence))
-            {
-                var nextSequence = sequence + 1;
-                return $"{prefix}{nextSequence:D4}";
-            }
-
-            return $"{prefix}0001";
+            return prefix + (maxSequence + 1).ToString("D4");
         }
 
         #endregion
@@ -303,9 +304,6 @@ namespace Collectivite.Services
                 // -----------------------
                 // 1️⃣ VALIDATIONS SIMPLES
                 // -----------------------
-                if (string.IsNullOrWhiteSpace(mandat.NumeroMandat))
-                    return (false, "Le numéro du mandat est obligatoire.", null);
-
                 if (mandat.EngagementId <= 0)
                     return (false, "L'engagement est obligatoire.", null);
 
@@ -351,16 +349,6 @@ namespace Collectivite.Services
                     return (false, "Engagement introuvable.", null);
 
 
-                // ----------------------------------------------
-                // 3️⃣ UNICITÉ DU NUMÉRO MANDAT (AVANT ENREGISTREMENT)
-                // ----------------------------------------------
-                var existingMandat = await context.Mandats
-                    .FirstOrDefaultAsync(m => m.NumeroMandat == mandat.NumeroMandat);
-
-                if (existingMandat != null)
-                    return (false, $"Un mandat avec le numéro '{mandat.NumeroMandat}' existe déjà.", null);
-
-
                 // ----------------------------------------------------------------
                 // 4️⃣ VALIDATION : LIGNE BUDGETAIRE + NOMENCLATURE + COMPTE COMPTABLE
                 // ----------------------------------------------------------------
@@ -386,9 +374,11 @@ namespace Collectivite.Services
                 // ----------------------------
                 // 5️⃣ CREATION DU MANDAT (VALIDÉ)
                 // ----------------------------
+                // Le numéro de mandat est toujours généré par le serveur (jamais repris tel quel
+                // du formulaire) : quelques tentatives en cas de collision entre deux créations
+                // concurrentes, protégé par l'index unique en base sur NumeroMandat.
                 var newMandat = new Mandat
                 {
-                    NumeroMandat = mandat.NumeroMandat,
                     Bordereau = mandat.Bordereau,
                     Mois = mandat.Mois,
                     EngagementId = mandat.EngagementId,
@@ -405,8 +395,24 @@ namespace Collectivite.Services
                     Etat = mandat.Etat
                 };
 
-                context.Mandats.Add(newMandat);
-                await context.SaveChangesAsync();
+                var anneeMandat = exerciceService.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
+
+                const int maxTentatives = 5;
+                for (int tentative = 1; tentative <= maxTentatives; tentative++)
+                {
+                    newMandat.NumeroMandat = await GenererProchainNumeroMandatAsync(context, anneeMandat);
+
+                    try
+                    {
+                        context.Mandats.Add(newMandat);
+                        await context.SaveChangesAsync();
+                        break;
+                    }
+                    catch (DbUpdateException) when (tentative < maxTentatives)
+                    {
+                        context.Entry(newMandat).State = EntityState.Detached;
+                    }
+                }
 
                 await AuditService.Instance.LogAsync(
                     "Nouveau Mandat",

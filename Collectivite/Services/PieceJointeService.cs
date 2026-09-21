@@ -29,9 +29,15 @@ namespace Collectivite.Services
 
         public PieceJointeService()
         {
-            _basePath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "Collectivite", "PiecesJointes");
+            // Dossier partagé (réseau) configuré via l'écran "Configuration serveur", pour que les
+            // fichiers restent accessibles depuis n'importe quel poste connecté à la même base
+            // centrale. Repli sur un dossier local si non configuré (usage mono-poste).
+            var dossierPartage = Security.RegistryManager.GetSharedFilesPath();
+            _basePath = !string.IsNullOrWhiteSpace(dossierPartage)
+                ? Path.Combine(dossierPartage, "PiecesJointes")
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                    "Collectivite", "PiecesJointes");
 
             if (!Directory.Exists(_basePath))
                 Directory.CreateDirectory(_basePath);

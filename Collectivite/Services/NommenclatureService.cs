@@ -50,6 +50,7 @@ namespace Collectivite.Services
                 }
                 _context.Nommenclatures.Add(nommenclature);
                 await _context.SaveChangesAsync();
+                ReferenceDataCache.InvalidateNommenclatures();
                 return (true, "Nommenclature créée avec succès.", nommenclature);
             }
             catch (Exception ex)
@@ -88,6 +89,7 @@ namespace Collectivite.Services
                 existingNommenclature.Section = nommenclature.Section;
                 existingNommenclature.ParentId = nommenclature.ParentId;
                 await _context.SaveChangesAsync();
+                ReferenceDataCache.InvalidateNommenclatures();
                 return (true, "Nommenclature mise à jour avec succès.");
             }
             catch (Exception ex)
@@ -112,6 +114,7 @@ namespace Collectivite.Services
                 }
                 _context.Nommenclatures.Remove(existingNommenclature);
                 await _context.SaveChangesAsync();
+                ReferenceDataCache.InvalidateNommenclatures();
                 return (true, "Nommenclature supprimée avec succès.");
             }
             catch (Exception ex)

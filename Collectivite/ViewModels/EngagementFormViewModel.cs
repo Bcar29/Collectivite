@@ -180,18 +180,16 @@ namespace Collectivite.ViewModels
                     Exercices.Add(ex);
                 }
 
-                // Charger les communes
-                var communeService = new CommuneService();
-                var communes = await communeService.GetAllCommuneAsync();
+                // Charger les communes (cache : donnée de référence quasi-statique)
+                var communes = await ReferenceDataCache.GetCommunesAsync();
                 Communes.Clear();
                 foreach (var com in communes)
                 {
                     Communes.Add(com);
                 }
 
-                // Charger les tiers
-                var tiersService = new TiersService();
-                var tiers = await tiersService.GetTiersActifsAsync();
+                // Charger les tiers (cache : donnée de référence quasi-statique)
+                var tiers = await ReferenceDataCache.GetTiersActifsAsync();
                 TiersList.Clear();
                 foreach (var t in tiers)
                 {

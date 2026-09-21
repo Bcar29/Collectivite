@@ -266,6 +266,8 @@ namespace Collectivite.Services
                 // Recharger avec les relations
                 var savedTiers = await GetTiersByIdAsync(newTiers.Id);
 
+                ReferenceDataCache.InvalidateTiers();
+
                 var nomComplet = savedTiers?.NomComplet ?? "Tiers";
                 return (true, $"Tiers '{nomComplet}' créé avec succès.", savedTiers);
             }
@@ -387,6 +389,8 @@ namespace Collectivite.Services
 
                 await context.SaveChangesAsync();
 
+                ReferenceDataCache.InvalidateTiers();
+
                 return (true, $"Tiers '{tiers.NomComplet}' modifié avec succès.");
             }
             catch (Exception ex)
@@ -415,6 +419,8 @@ namespace Collectivite.Services
 
                 tiers.IsActif = !tiers.IsActif;
                 await context.SaveChangesAsync();
+
+                ReferenceDataCache.InvalidateTiers();
 
                 var status = tiers.IsActif ? "activé" : "désactivé";
                 return (true, $"Tiers '{tiers.NomComplet}' {status} avec succès.");
@@ -492,6 +498,8 @@ namespace Collectivite.Services
 
                 context.Tiers.Remove(tiers);
                 await context.SaveChangesAsync();
+
+                ReferenceDataCache.InvalidateTiers();
 
                 return (true, $"Tiers '{tiers.NomComplet}' supprimé avec succès.");
             }

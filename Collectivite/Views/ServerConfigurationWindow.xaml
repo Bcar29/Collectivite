@@ -137,6 +137,18 @@
                         </materialDesign:TextFieldAssist.LeadingIcon>
                     </TextBox>
 
+                    <!-- Dossier partagé pour les pièces jointes (usage multi-postes) -->
+                    <TextBox materialDesign:HintAssist.Hint="Dossier partagé pièces jointes (ex: \\SERVEUR\CollectivitePartage) - facultatif"
+                           Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                           Margin="0,0,0,15"
+                           FontSize="14"
+                           Padding="15,15"
+                           Text="{Binding SharedFilesPath, UpdateSourceTrigger=PropertyChanged}">
+                        <materialDesign:TextFieldAssist.LeadingIcon>
+                            FolderNetwork
+                        </materialDesign:TextFieldAssist.LeadingIcon>
+                    </TextBox>
+
                     <!-- Message d'erreur -->
                     <TextBlock Text="{Binding ErrorMessage}"
                              Foreground="#F44336"

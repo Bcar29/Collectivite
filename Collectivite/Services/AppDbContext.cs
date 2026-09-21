@@ -111,11 +111,16 @@ namespace Collectivite.Services
                     ServerVersion.AutoDetect(connectionString),
                     mySqlOptions =>
                     {
+                        // Valeurs réduites par rapport aux défauts d'origine (10 tentatives / 10s) :
+                        // sur une base distante (VPN), un vrai problème réseau doit échouer et
+                        // remonter une erreur à l'utilisateur en quelques secondes plutôt que de
+                        // faire patienter l'UI plusieurs minutes sans aucune indication.
                         mySqlOptions.EnableRetryOnFailure(
-                            maxRetryCount: 10,
-                            maxRetryDelay: TimeSpan.FromSeconds(10),
+                            maxRetryCount: 3,
+                            maxRetryDelay: TimeSpan.FromSeconds(5),
                             errorNumbersToAdd: null
                         );
+                        mySqlOptions.CommandTimeout(20);
                     });
             }
         }
@@ -330,6 +335,21 @@ namespace Collectivite.Services
             // concurrence entre les deux services de création.
             modelBuilder.Entity<OrdreRecette>()
                 .HasIndex(or => or.NumeroOrdre)
+                .IsUnique();
+
+            // Même filet de sécurité que sur OrdreRecette : contrainte unique en base sur les
+            // numéros séquentiels générés par Mandat/Facture/ExpressionBesoin, pour empêcher deux
+            // créations concurrentes (deux postes) d'aboutir au même numéro.
+            modelBuilder.Entity<Mandat>()
+                .HasIndex(m => m.NumeroMandat)
+                .IsUnique();
+
+            modelBuilder.Entity<Facture>()
+                .HasIndex(f => f.NumeroFacture)
+                .IsUnique();
+
+            modelBuilder.Entity<ExpressionBesoin>()
+                .HasIndex(e => e.Numero)
                 .IsUnique();
 
             // ════════════════════════════════════════════════════════

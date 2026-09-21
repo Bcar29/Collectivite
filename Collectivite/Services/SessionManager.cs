@@ -1,5 +1,6 @@
 using Collectivite.Models;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Collectivite.Services
 {
@@ -30,6 +31,8 @@ namespace Collectivite.Services
         }
 
         public static bool HasPermission(string permissionCode) => AuthService.HasPermission(permissionCode);
+
+        public static Task RefreshPermissionsAsync() => AuthService.RefreshPermissionsAsync();
     }
 }
 

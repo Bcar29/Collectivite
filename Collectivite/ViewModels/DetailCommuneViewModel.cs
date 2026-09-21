@@ -308,7 +308,7 @@ namespace Collectivite.ViewModels
         {
             try
             {
-                var communes = await _communeService.GetAllCommuneAsync();
+                var communes = await ReferenceDataCache.GetCommunesAsync();
 
                 Communes.Clear();
 

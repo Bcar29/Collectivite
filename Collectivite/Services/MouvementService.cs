@@ -51,14 +51,19 @@ namespace Collectivite.Services
                 .OrderByDescending(m => m.DateEmission)
                 .ToListAsync();
 
+            // Une seule requête groupée pour tous les mandats (au lieu d'un aller-retour par
+            // mandat) : sensible dès que la base n'est plus en local.
+            var montantsPayes = await _context.Mouvements
+                .Where(mv => mv.idMandat != null && mandats.Select(m => m.Id).Contains(mv.idMandat.Value))
+                .GroupBy(mv => mv.idMandat!.Value)
+                .Select(g => new { Id = g.Key, Total = g.Sum(x => x.Montant) })
+                .ToDictionaryAsync(x => x.Id, x => x.Total);
+
             var result = new List<MandatPaiementDTO>();
 
             foreach (var mandat in mandats)
             {
-                // Calculer le montant déjà payé
-                var montantPaye = await _context.Mouvements
-                    .Where(mv => mv.idMandat == mandat.Id)
-                    .SumAsync(mv => mv.Montant);
+                var montantPaye = montantsPayes.TryGetValue(mandat.Id, out var v) ? v : 0m;
 
                 var dto = new MandatPaiementDTO
                 {
@@ -214,6 +219,12 @@ namespace Collectivite.Services
                     if (mandat == null)
                         return (false, "Le mandat spécifié n'existe pas.", null);
 
+                    // Verrou pessimiste sur la ligne Mandat : sérialise les paiements concurrents
+                    // sur le même mandat (deux postes) pour empêcher que deux paiements lisent le
+                    // même "montant déjà payé" et fassent tous deux passer le total au-delà de
+                    // MontantNet (surpaiement).
+                    await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Mandats WHERE Id = {dto.IdMandat.Value} FOR UPDATE");
+
                     // 2. Vérifier le montant restant
                     var montantDejaPaye = await _context.Mouvements
                         .Where(mv => mv.idMandat == dto.IdMandat.Value)
@@ -347,14 +358,19 @@ namespace Collectivite.Services
             var ordres = await queryTask;
             Log($"MouvementService.GetOrdresRecetteNonEncaissesAsync - query done ({ordres.Count})");
 
+            // Une seule requête groupée pour tous les ordres (au lieu d'un aller-retour par
+            // ordre) : sensible dès que la base n'est plus en local.
+            var montantsEncaisses = await _context.Mouvements
+                .Where(mv => mv.idOrdreRecette != null && ordres.Select(o => o.Id).Contains(mv.idOrdreRecette.Value))
+                .GroupBy(mv => mv.idOrdreRecette!.Value)
+                .Select(g => new { Id = g.Key, Total = g.Sum(x => x.Montant) })
+                .ToDictionaryAsync(x => x.Id, x => x.Total);
+
             var result = new List<OrdreRecetteEncaissementDTO>();
 
             foreach (var ordre in ordres)
             {
-                // Calculer le montant déjà encaissé
-                var montantEncaisse = await _context.Mouvements
-                    .Where(mv => mv.idOrdreRecette == ordre.Id)
-                    .SumAsync(mv => mv.Montant);
+                var montantEncaisse = montantsEncaisses.TryGetValue(ordre.Id, out var v) ? v : 0m;
 
                 var dto = new OrdreRecetteEncaissementDTO
                 {
@@ -476,6 +492,11 @@ namespace Collectivite.Services
                         result = (false, "L'ordre de recette spécifié n'existe pas.", null);
                         return result;
                     }
+
+                    // Verrou pessimiste sur la ligne OrdreRecette : même logique que pour le
+                    // paiement de mandat, pour empêcher un surencaissement lors de deux
+                    // encaissements concurrents sur le même ordre.
+                    await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM OrdreRecettes WHERE Id = {dto.IdOrdreRecette.Value} FOR UPDATE");
 
                     // 2. Montant restant
                     var montantDejaEncaisse = await _context.Mouvements

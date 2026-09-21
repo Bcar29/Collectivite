@@ -67,10 +67,17 @@ namespace Collectivite.ViewModels
 
             // Notifications : liste + compteur non lues chargés immédiatement, puis rafraîchis
             // périodiquement (l'app est multi-utilisateurs sur une base partagée, sans backend
-            // temps réel — un polling léger suffit pour ce volume).
+            // temps réel — un polling léger suffit pour ce volume). Le même timer rafraîchit aussi
+            // l'état de clôture de l'exercice courant et les permissions de l'utilisateur : sans
+            // ça, un poste déjà ouvert garderait un état périmé si un autre poste clôture
+            // l'exercice ou change le rôle de cet utilisateur, jusqu'à redémarrage/reconnexion.
             _ = RafraichirNotificationsAsync();
             _notificationTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-            _notificationTimer.Tick += async (_, _) => await RafraichirNotificationsAsync();
+            _notificationTimer.Tick += async (_, _) =>
+            {
+                await RafraichirNotificationsAsync();
+                await RafraichirEtatSessionAsync();
+            };
             _notificationTimer.Start();
         }
 
@@ -392,6 +399,19 @@ namespace Collectivite.ViewModels
         {
             CurrentPageTitle = title;
             OnPropertyChanged(nameof(CurrentPageTitle));
+        }
+
+        private async Task RafraichirEtatSessionAsync()
+        {
+            try
+            {
+                await _exerciceService.RefreshCurrentExerciceAsync();
+                await SessionManager.RefreshPermissionsAsync();
+            }
+            catch
+            {
+                // Silencieux : ne doit jamais perturber le reste de l'application.
+            }
         }
 
         #region Notifications in-app

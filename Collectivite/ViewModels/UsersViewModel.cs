@@ -109,7 +109,7 @@ namespace Collectivite.ViewModels
                 foreach (var role in roles)
                     Roles.Add(role);
 
-                var communes = await _communeService.GetAllCommuneAsync();
+                var communes = await ReferenceDataCache.GetCommunesAsync();
                 foreach (var commune in communes)
                     Communes.Add(commune);
             }

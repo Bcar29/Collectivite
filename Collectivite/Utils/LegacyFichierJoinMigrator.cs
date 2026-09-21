@@ -29,9 +29,21 @@ namespace Collectivite.Utils
     /// </summary>
     public static class LegacyFichierJoinMigrator
     {
-        private static readonly string BasePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            "Collectivite", "PiecesJointes");
+        /// <summary>
+        /// Même résolution que <see cref="PieceJointeService"/> : dossier partagé (réseau)
+        /// configuré via l'écran "Configuration serveur" si présent, sinon repli local. Les
+        /// fichiers migrés doivent atterrir au même endroit que ceux ajoutés ensuite via
+        /// PieceJointeService, sans quoi ils resteraient introuvables depuis les autres postes.
+        /// </summary>
+        private static string GetBasePath()
+        {
+            var dossierPartage = Collectivite.Security.RegistryManager.GetSharedFilesPath();
+            return !string.IsNullOrWhiteSpace(dossierPartage)
+                ? Path.Combine(dossierPartage, "PiecesJointes")
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                    "Collectivite", "PiecesJointes");
+        }
 
         public static async Task MigrateAsync(AppDbContext db)
         {
@@ -87,7 +99,7 @@ namespace Collectivite.Utils
                     continue;
 
                 var entityId = getId(element);
-                var dossierCible = Path.Combine(BasePath, entityType, entityId.ToString());
+                var dossierCible = Path.Combine(GetBasePath(), entityType, entityId.ToString());
                 Directory.CreateDirectory(dossierCible);
 
                 var nomFichier = Sanitize(nommer(element));

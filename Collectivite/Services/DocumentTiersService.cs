@@ -26,13 +26,18 @@ namespace Collectivite.Services
 
         public DocumentTiersService()
         {
-            // Définir le chemin de base pour les documents
-            _documentsBasePath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                "Collectivite",
-                "Documents",
-                "Tiers"
-            );
+            // Dossier partagé (réseau) configuré via l'écran "Configuration serveur", pour que les
+            // documents restent accessibles depuis n'importe quel poste connecté à la même base
+            // centrale. Repli sur un dossier local si non configuré (usage mono-poste).
+            var dossierPartage = Security.RegistryManager.GetSharedFilesPath();
+            _documentsBasePath = !string.IsNullOrWhiteSpace(dossierPartage)
+                ? Path.Combine(dossierPartage, "Documents", "Tiers")
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                    "Collectivite",
+                    "Documents",
+                    "Tiers"
+                );
 
             // Créer le dossier s'il n'existe pas
             if (!Directory.Exists(_documentsBasePath))

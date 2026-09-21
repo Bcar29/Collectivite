@@ -44,6 +44,26 @@ namespace Collectivite.Services
             ExerciceChanged?.Invoke(this, exercice);
         }
 
+        /// <summary>
+        /// Recharge l'exercice courant depuis la base (notamment son état EstCloture). Utile en
+        /// usage multi-poste : si un utilisateur clôture l'exercice depuis un autre poste, les
+        /// postes déjà ouverts sur ce même exercice restent sinon figés sur un état périmé jusqu'à
+        /// redémarrage. Sans effet si aucun exercice n'est sélectionné.
+        /// </summary>
+        public async Task RefreshCurrentExerciceAsync()
+        {
+            if (_currentExercice == null)
+                return;
+
+            using var context = CreateContext();
+            var fresh = await context.Exercices
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == _currentExercice.Id);
+
+            if (fresh != null)
+                _currentExercice = fresh;
+        }
+
         #endregion
 
         #region READ (sans audit)

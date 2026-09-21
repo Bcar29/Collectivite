@@ -70,6 +70,8 @@ namespace Collectivite.Services
                     $"Commune créée | ID: {commune.Id} | Nom: {commune.Nom}",
                     SessionManager.CurrentUser?.Username ?? "Utilisateur Inconnu");
 
+                ReferenceDataCache.InvalidateCommunes();
+
                 return (true, $"Commune {commune.Nom} ajoutée avec succès.", commune);
             }
             catch (Exception ex)
@@ -119,6 +121,8 @@ namespace Collectivite.Services
                     $"Commune modifiée | ID: {existingCommune.Id} | Nom: {existingCommune.Nom}",
                     SessionManager.CurrentUser?.Username ?? "Utilisateur Inconnu");
 
+                ReferenceDataCache.InvalidateCommunes();
+
                 return (true, "Commune mise à jour avec succès.");
             }
             catch (Exception ex)
@@ -153,6 +157,8 @@ namespace Collectivite.Services
                     "Suppression Commune",
                     $"Commune supprimée | ID: {commune.Id} | Nom: {commune.Nom}",
                     SessionManager.CurrentUser?.Username ?? "Utilisateur Inconnu");
+
+                ReferenceDataCache.InvalidateCommunes();
 
                 return (true, "Commune supprimée avec succès.");
             }

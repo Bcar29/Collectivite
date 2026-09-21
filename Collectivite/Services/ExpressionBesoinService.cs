@@ -1,4 +1,4 @@
-﻿using Collectivite.Models;
+using Collectivite.Models;
 using Collectivite.Services;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -10,24 +10,23 @@ namespace Collectivite.Services
 {
     public class ExpressionBesoinService
     {
-        private readonly AppDbContext _context;
-        private readonly AuditService _auditService;
+        private readonly AuditService _auditService = new AuditService();
 
-        public ExpressionBesoinService()
+        private AppDbContext CreateContext()
         {
-            _context = new AppDbContext();
-            _auditService = new AuditService();
+            return new AppDbContext();
         }
 
         // Récupérer toutes les expressions de besoin
         public async Task<List<ExpressionBesoin>> GetAllExpressionBesoinsAsync()
         {
+            using var context = CreateContext();
             var exerciceService = ExerciceService.Instance;
 
             if (exerciceService.CurrentExercice == null)
                 return new List<ExpressionBesoin>();
 
-            return await _context.ExpressionBesoins
+            return await context.ExpressionBesoins
                 .Where(e => e.ExerciceId == exerciceService.CurrentExercice.Id)
                 .Include(e => e.Exercice)
                 .Include(e => e.Details)
@@ -39,7 +38,9 @@ namespace Collectivite.Services
         // Récupérer une expression de besoin par ID
         public async Task<ExpressionBesoin?> GetExpressionBesoinByIdAsync(int id)
         {
-            return await _context.ExpressionBesoins
+            using var context = CreateContext();
+
+            return await context.ExpressionBesoins
                 .Include(e => e.Exercice)
                 .Include(e => e.Details)
                     .ThenInclude(d => d.Nommenclature)
@@ -49,32 +50,48 @@ namespace Collectivite.Services
         // Récupérer les nomenclatures de type dépense (feuilles uniquement)
         public async Task<List<Nommenclature>> GetNommenclaturesAsync()
         {
-            return await _context.Nommenclatures
+            using var context = CreateContext();
+
+            return await context.Nommenclatures
                 .Where(n => n.Nature == NatureType.Depense &&
                             (n.Enfants == null || !n.Enfants.Any()))
                 .ToListAsync();
         }
 
+        /// <summary>
+        /// Génère le prochain numéro d'expression de besoin (aperçu affiché dans le formulaire de
+        /// création). Le numéro réellement persisté est toujours regénéré au moment de
+        /// l'enregistrement via <see cref="GenererProchainNumeroExpressionBesoinAsync"/>.
+        /// </summary>
         public async Task<string> GenerateNextNumeroAsync()
         {
-            var exerciceService = ExerciceService.Instance;
-            var year = exerciceService.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
-            var prefix = $"EB-{year}-";
+            using var context = CreateContext();
+            var year = ExerciceService.Instance.CurrentExercice?.GetAnnee() ?? DateTime.Now.Year;
+            return await GenererProchainNumeroExpressionBesoinAsync(context, year);
+        }
 
-            var expressions = await _context.ExpressionBesoins
+        /// <summary>
+        /// Génère le prochain numéro d'expression de besoin (format EB-{année}-{séquence sur 4
+        /// chiffres}), en se basant sur le plus grand numéro déjà attribué pour cette année.
+        /// </summary>
+        public static async Task<string> GenererProchainNumeroExpressionBesoinAsync(AppDbContext context, int annee)
+        {
+            var prefix = $"EB-{annee}-";
+
+            var numerosExistants = await context.ExpressionBesoins
                 .Where(e => e.Numero.StartsWith(prefix))
-                .OrderByDescending(e => e.Numero)
+                .Select(e => e.Numero)
                 .ToListAsync();
 
-            if (!expressions.Any())
-                return $"{prefix}0001";
+            int maxSequence = 0;
+            foreach (var numero in numerosExistants)
+            {
+                var suffixe = numero.Substring(numero.LastIndexOf('-') + 1);
+                if (int.TryParse(suffixe, out int seq) && seq > maxSequence)
+                    maxSequence = seq;
+            }
 
-            var lastNumero = expressions.First().Numero;
-            var lastSequence = lastNumero.Split('-').Last();
-
-            return int.TryParse(lastSequence, out int seq)
-                ? $"{prefix}{(seq + 1):D4}"
-                : $"{prefix}0001";
+            return prefix + (maxSequence + 1).ToString("D4");
         }
 
         // ═════════════════════════════════════════════
@@ -83,24 +100,45 @@ namespace Collectivite.Services
         public async Task<(bool success, string message, ExpressionBesoin? expressionBesoin)>
             CreateExpressionBesoinAsync(ExpressionBesoin expressionBesoin, List<DetailExpressionBesoin> details)
         {
+            using var context = CreateContext();
+
             try
             {
-                if (await _context.ExpressionBesoins.AnyAsync(e => e.Numero == expressionBesoin.Numero))
-                    return (false, "Ce numéro existe déjà.", null);
-
                 if (details == null || details.Count == 0)
                     return (false, "Veuillez ajouter au moins un détail.", null);
 
-                _context.ExpressionBesoins.Add(expressionBesoin);
-                await _context.SaveChangesAsync();
+                // Le numéro est toujours généré par le serveur (jamais repris tel quel du
+                // formulaire) : quelques tentatives en cas de collision entre deux créations
+                // concurrentes, protégé par l'index unique en base sur Numero.
+                var exercice = expressionBesoin.ExerciceId > 0
+                    ? await context.Exercices.FindAsync(expressionBesoin.ExerciceId)
+                    : ExerciceService.Instance.CurrentExercice;
+                var annee = exercice?.GetAnnee() ?? DateTime.Now.Year;
+
+                const int maxTentatives = 5;
+                for (int tentative = 1; tentative <= maxTentatives; tentative++)
+                {
+                    expressionBesoin.Numero = await GenererProchainNumeroExpressionBesoinAsync(context, annee);
+
+                    try
+                    {
+                        context.ExpressionBesoins.Add(expressionBesoin);
+                        await context.SaveChangesAsync();
+                        break;
+                    }
+                    catch (DbUpdateException) when (tentative < maxTentatives)
+                    {
+                        context.Entry(expressionBesoin).State = EntityState.Detached;
+                    }
+                }
 
                 foreach (var detail in details)
                 {
                     detail.ExpressionBesoinId = expressionBesoin.Id;
-                    _context.DetailExpressionBesoins.Add(detail);
+                    context.DetailExpressionBesoins.Add(detail);
                 }
 
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
 
                 // 🔍 AUDIT
                 await _auditService.LogAsync(
@@ -123,9 +161,11 @@ namespace Collectivite.Services
         public async Task<(bool success, string message, ExpressionBesoin? expression)>
             UpdateExpressionBesoinAsync(ExpressionBesoin expressionBesoin, List<DetailExpressionBesoin> details)
         {
+            using var context = CreateContext();
+
             try
             {
-                var existing = await _context.ExpressionBesoins
+                var existing = await context.ExpressionBesoins
                     .Include(e => e.Details)
                     .FirstOrDefaultAsync(e => e.Id == expressionBesoin.Id);
 
@@ -136,15 +176,15 @@ namespace Collectivite.Services
                 existing.DateCreation = expressionBesoin.DateCreation;
                 existing.ExerciceId = expressionBesoin.ExerciceId;
 
-                _context.DetailExpressionBesoins.RemoveRange(existing.Details);
+                context.DetailExpressionBesoins.RemoveRange(existing.Details);
 
                 foreach (var detail in details)
                 {
                     detail.ExpressionBesoinId = existing.Id;
-                    _context.DetailExpressionBesoins.Add(detail);
+                    context.DetailExpressionBesoins.Add(detail);
                 }
 
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
 
                 // 🔍 AUDIT
                 await _auditService.LogAsync(
@@ -166,19 +206,21 @@ namespace Collectivite.Services
         // ═════════════════════════════════════════════
         public async Task<(bool success, string message)> DeleteExpressionBesoinAsync(int id)
         {
+            using var context = CreateContext();
+
             try
             {
-                var expression = await _context.ExpressionBesoins
+                var expression = await context.ExpressionBesoins
                     .Include(e => e.Details)
                     .FirstOrDefaultAsync(e => e.Id == id);
 
                 if (expression == null)
                     return (false, "Expression de besoin introuvable.");
 
-                _context.DetailExpressionBesoins.RemoveRange(expression.Details);
-                _context.ExpressionBesoins.Remove(expression);
+                context.DetailExpressionBesoins.RemoveRange(expression.Details);
+                context.ExpressionBesoins.Remove(expression);
 
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
 
                 // 🔍 AUDIT
                 await _auditService.LogAsync(

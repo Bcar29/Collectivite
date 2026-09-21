@@ -30,6 +30,11 @@ namespace Collectivite.ViewModels
         private readonly AuthService _authService;
         private bool _isDisposed;
 
+        // Pagination
+        private const int TaillePage = 20;
+        private int _pageNumber = 1;
+        private int _totalCount;
+
         public FactureViewModel(AuthService authService, AuditService auditService)
         {
             _exerciceService = ExerciceService.Instance;
@@ -71,6 +76,8 @@ namespace Collectivite.ViewModels
             ExportPdfCommand = new RelayCommand<Facture>(f => ExportToPdf(f));
             ExportExcelCommand = new RelayCommand<Facture>(f => ExportToExcel(f));
             ImprimerCommand = new RelayCommand<Facture>(f => Imprimer(f));
+            NextPageCommand = new RelayCommand(async _ => await ChangerPageAsync(PageNumber + 1), _ => PageNumber < TotalPages);
+            PreviousPageCommand = new RelayCommand(async _ => await ChangerPageAsync(PageNumber - 1), _ => PageNumber > 1);
 
             // Charger les données
             LoadDataCommand.Execute(null);
@@ -104,6 +111,26 @@ namespace Collectivite.ViewModels
             get => _selectedFacture;
             set => SetProperty(ref _selectedFacture, value);
         }
+
+        public int PageNumber
+        {
+            get => _pageNumber;
+            set => SetProperty(ref _pageNumber, value);
+        }
+
+        public int TotalCount
+        {
+            get => _totalCount;
+            set
+            {
+                if (SetProperty(ref _totalCount, value))
+                {
+                    OnPropertyChanged(nameof(TotalPages));
+                }
+            }
+        }
+
+        public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)TaillePage));
 
         public bool IsDialogOpen
         {
@@ -187,6 +214,8 @@ namespace Collectivite.ViewModels
         public ICommand ExportPdfCommand { get; }
         public ICommand ExportExcelCommand { get; }
         public ICommand ImprimerCommand { get; }
+        public ICommand NextPageCommand { get; }
+        public ICommand PreviousPageCommand { get; }
 
         #endregion
 
@@ -564,7 +593,8 @@ private void Imprimer(Facture? facture)
                 }
 
                 var factureService = new FactureService();
-                var factures = await factureService.GetAllFacturesAsync();
+                var (factures, totalCount) = await factureService.GetFacturesPagedAsync(PageNumber, TaillePage);
+                TotalCount = totalCount;
 
                 Factures.Clear();
                 foreach (var f in factures)
@@ -572,9 +602,8 @@ private void Imprimer(Facture? facture)
                     Factures.Add(f);
                 }
 
-                // Charger les données pour les listes
-                var tiersService = new TiersService();
-                var tiers = await tiersService.GetTiersActifsAsync();
+                // Charger les données pour les listes (cache : donnée de référence quasi-statique)
+                var tiers = await ReferenceDataCache.GetTiersActifsAsync();
 
                 TiersList.Clear();
                 foreach (var t in tiers)
@@ -603,6 +632,13 @@ private void Imprimer(Facture? facture)
             {
                 IsLoading = false;
             }
+        }
+
+        private async System.Threading.Tasks.Task ChangerPageAsync(int nouvellePage)
+        {
+            if (nouvellePage < 1 || nouvellePage > TotalPages) return;
+            PageNumber = nouvellePage;
+            await LoadDataAsync();
         }
 
         private async System.Threading.Tasks.Task OpenAddDialogAsync()

@@ -25,16 +25,19 @@ namespace Collectivite.ViewModels
         private string _sslMode = "Required";
         private int _connectTimeout = 30;
         private string _connectTimeoutText = "30";
+        private string _sharedFilesPath = string.Empty;
         private string _errorMessage = string.Empty;
         private bool _isLoading;
 
         public ServerConfigurationViewModel()
         {
-            SaveCommand = new RelayCommand(async _ => 
+            SaveCommand = new RelayCommand(async _ =>
             {
                 await SaveConfigurationAsync();
             }, _ => CanSave());
             CancelCommand = new RelayCommand(_ => Cancel());
+
+            SharedFilesPath = RegistryManager.GetSharedFilesPath() ?? string.Empty;
         }
 
         #region Propriétés
@@ -149,6 +152,18 @@ namespace Collectivite.ViewModels
             }
         }
 
+        /// <summary>
+        /// Dossier réseau partagé où sont physiquement stockées les pièces jointes et documents
+        /// Tiers, pour qu'ils restent accessibles depuis n'importe quel poste connecté à la même
+        /// base centrale (ex. \\SERVEUR\CollectivitePartage). Facultatif : laissé vide, chaque
+        /// poste garde son ancien comportement (stockage local dans "Documents").
+        /// </summary>
+        public string SharedFilesPath
+        {
+            get => _sharedFilesPath;
+            set => SetProperty(ref _sharedFilesPath, value);
+        }
+
         public string ErrorMessage
         {
             get => _errorMessage;
@@ -227,6 +242,7 @@ namespace Collectivite.ViewModels
 
                 // Sauvegarde dans le registre
                 RegistryManager.SaveConnectionString(encryptedConnectionString);
+                RegistryManager.SaveSharedFilesPath(SharedFilesPath);
 
                 // Test de connexion avec timeout
                 ErrorMessage = "Test de connexion en cours...";

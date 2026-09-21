@@ -109,6 +109,32 @@ namespace Collectivite.Services
             _currentPermissions.Clear();
         }
 
+        /// <summary>
+        /// Recharge le rôle et les permissions de l'utilisateur connecté depuis la base. Utile en
+        /// usage multi-poste : si un administrateur change le rôle de cet utilisateur depuis un
+        /// autre poste, la session déjà ouverte reste sinon figée sur les anciennes permissions
+        /// jusqu'à une reconnexion. Sans effet si personne n'est connecté.
+        /// </summary>
+        public async Task RefreshPermissionsAsync()
+        {
+            if (_currentUser == null)
+                return;
+
+            using var context = CreateContext();
+            var user = await context.Users
+                .Include(u => u.Commune)
+                .Include(u => u.Role)
+                    .ThenInclude(r => r.RolePermissions)
+                        .ThenInclude(rp => rp.Permission)
+                .FirstOrDefaultAsync(u => u.Id == _currentUser.Id);
+
+            if (user == null)
+                return;
+
+            _currentUser = user;
+            HydratePermissions(user);
+        }
+
         public bool HasPermission(string permissionCode)
         {
             if (string.IsNullOrWhiteSpace(permissionCode))

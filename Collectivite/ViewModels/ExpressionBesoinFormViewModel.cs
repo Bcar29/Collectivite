@@ -99,9 +99,8 @@ namespace Collectivite.ViewModels
                     Exercices.Add(e);
                 }
 
-                // Charger les nomenclatures
-                var exp = new ExpressionBesoinService();
-                var nommenclatures = await exp.GetNommenclaturesAsync();
+                // Charger les nomenclatures (cache : donnée de référence quasi-statique)
+                var nommenclatures = await ReferenceDataCache.GetNommenclaturesDepenseFeuillesAsync();
 
                 Nommenclatures.Clear();
                 foreach (var n in nommenclatures)

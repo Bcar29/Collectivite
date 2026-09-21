@@ -868,6 +868,9 @@ namespace Collectivite.Migrations
 
                     b.HasIndex("ExerciceId");
 
+                    b.HasIndex("Numero")
+                        .IsUnique();
+
                     b.ToTable("ExpressionBesoins");
                 });
 
@@ -919,6 +922,9 @@ namespace Collectivite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExerciceId");
+
+                    b.HasIndex("NumeroFacture")
+                        .IsUnique();
 
                     b.HasIndex("TiersId");
 
@@ -991,6 +997,9 @@ namespace Collectivite.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("EngagementId")
+                        .IsUnique();
+
+                    b.HasIndex("NumeroMandat")
                         .IsUnique();
 
                     b.ToTable("Mandats");

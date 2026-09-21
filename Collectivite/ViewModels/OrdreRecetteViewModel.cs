@@ -290,22 +290,16 @@ namespace Collectivite.ViewModels
                     }
                 }
 
-                // Charger les communes
-                using (var context = new AppDbContext())
+                // Charger les communes (cache : donnée de référence quasi-statique)
+                var communes = await ReferenceDataCache.GetCommunesAsync();
+                Communes.Clear();
+                foreach (var c in communes)
                 {
-                    var communeService = new CommuneService();
-                    var communes = await communeService.GetAllCommuneAsync();
-
-                    Communes.Clear();
-                    foreach (var c in communes)
-                    {
-                        Communes.Add(c);
-                    }
+                    Communes.Add(c);
                 }
 
-                // Charger les tiers
-                var tiersService = new TiersService();
-                var tiers = await tiersService.GetTiersActifsAsync();
+                // Charger les tiers (cache : donnée de référence quasi-statique)
+                var tiers = await ReferenceDataCache.GetTiersActifsAsync();
 
                 TiersList.Clear();
                 foreach (var t in tiers)

@@ -21,6 +21,12 @@ namespace Collectivite.ViewModels
         private bool _isDisposed;
         private readonly ExerciceService _exerciceService;
 
+        // Pagination
+        private const int TaillePage = 20;
+        private int _pageNumber = 1;
+        private int _totalCount;
+        private bool _isRecherche;
+
 
         public EngagementViewModel()
         {
@@ -29,11 +35,13 @@ namespace Collectivite.ViewModels
             _exerciceService.ExerciceChanged += OnExerciceChanged;
 
             // Commandes
-            LoadDataCommand = new RelayCommand(async _ => await LoadDataAsync());
-            SearchCommand = new RelayCommand(async _ => await SearchAsync());
+            LoadDataCommand = new RelayCommand(async _ => await LoadDataResetAsync());
+            SearchCommand = new RelayCommand(async _ => await SearchResetAsync());
             OpenDetailsCommand = new RelayCommand<Engagement>(engagement => OpenDetails(engagement));
             OpenEditCommand = new RelayCommand<Engagement>(engagement => OpenEdit(engagement));
             DeleteCommand = new RelayCommand<Engagement>(async engagement => await DeleteAsync(engagement));
+            NextPageCommand = new RelayCommand(async _ => await ChangerPageAsync(PageNumber + 1), _ => PageNumber < TotalPages);
+            PreviousPageCommand = new RelayCommand(async _ => await ChangerPageAsync(PageNumber - 1), _ => PageNumber > 1);
             //ShowStatistiquesCommand = new RelayCommand(async _ => await ShowStatistiquesAsync());
 
             // Charger les données
@@ -85,6 +93,26 @@ namespace Collectivite.ViewModels
 
         public int TotalEngagements => Engagements.Count;
 
+        public int PageNumber
+        {
+            get => _pageNumber;
+            set => SetProperty(ref _pageNumber, value);
+        }
+
+        public int TotalCount
+        {
+            get => _totalCount;
+            set
+            {
+                if (SetProperty(ref _totalCount, value))
+                {
+                    OnPropertyChanged(nameof(TotalPages));
+                }
+            }
+        }
+
+        public int TotalPages => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)TaillePage));
+
         #endregion
 
         #region Commands
@@ -94,6 +122,8 @@ namespace Collectivite.ViewModels
         public ICommand OpenDetailsCommand { get; }
         public ICommand OpenEditCommand { get; }
         public ICommand DeleteCommand { get; }
+        public ICommand NextPageCommand { get; }
+        public ICommand PreviousPageCommand { get; }
         //public ICommand ShowStatistiquesCommand { get; }
 
         #endregion
@@ -106,6 +136,13 @@ namespace Collectivite.ViewModels
                 await LoadDataAsync();
             });
         }
+        private async System.Threading.Tasks.Task LoadDataResetAsync()
+        {
+            _isRecherche = false;
+            PageNumber = 1;
+            await LoadDataAsync();
+        }
+
         private async System.Threading.Tasks.Task LoadDataAsync()
         {
             IsLoading = true;
@@ -122,15 +159,18 @@ namespace Collectivite.ViewModels
 
                 var service = new EngagementService();
                 List<Engagement> engagements;
+                int totalCount;
 
                 if (SelectedExerciceId.HasValue)
                 {
-                    engagements = await service.GetEngagementsByExerciceAsync(SelectedExerciceId.Value);
+                    (engagements, totalCount) = await service.GetEngagementsByExerciceAsync(SelectedExerciceId.Value, PageNumber, TaillePage);
                 }
                 else
                 {
-                    engagements = await service.GetAllEngagementsAsync();
+                    (engagements, totalCount) = await service.GetEngagementsPagedAsync(PageNumber, TaillePage);
                 }
+
+                TotalCount = totalCount;
 
                 Engagements.Clear();
                 foreach (var engagement in engagements)
@@ -150,6 +190,20 @@ namespace Collectivite.ViewModels
             }
         }
 
+        private async System.Threading.Tasks.Task ChangerPageAsync(int nouvellePage)
+        {
+            if (nouvellePage < 1 || nouvellePage > TotalPages) return;
+            PageNumber = nouvellePage;
+            await (_isRecherche ? SearchAsync() : LoadDataAsync());
+        }
+
+        private async System.Threading.Tasks.Task SearchResetAsync()
+        {
+            _isRecherche = true;
+            PageNumber = 1;
+            await SearchAsync();
+        }
+
         private async System.Threading.Tasks.Task SearchAsync()
         {
             IsLoading = true;
@@ -165,7 +219,8 @@ namespace Collectivite.ViewModels
                 }
 
                 var service = new EngagementService();
-                var results = await service.SearchEngagementsAsync(SearchText);
+                var (results, totalCount) = await service.SearchEngagementsAsync(SearchText, PageNumber, TaillePage);
+                TotalCount = totalCount;
 
                 Engagements.Clear();
                 foreach (var engagement in results)

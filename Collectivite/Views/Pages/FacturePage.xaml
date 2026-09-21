@@ -4,6 +4,7 @@
       xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
       xmlns:models="clr-namespace:Collectivite.Models"
       xmlns:utils="clr-namespace:Collectivite.Utils"
+      xmlns:controls="clr-namespace:Collectivite.Views.Controls"
       Language="fr-FR"
       Background="#F5F5F5"
       Unloaded="Page_Unloaded"
@@ -124,6 +125,10 @@
             <!-- DataGrid -->
             <materialDesign:Card Grid.Row="1" Padding="0">
               <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <DataGrid ItemsSource="{Binding Factures}"
                           SelectedItem="{Binding SelectedFacture}"
                           AutoGenerateColumns="False"
@@ -303,6 +308,13 @@
                         <TextBlock Text="Cliquez sur 'Nouvelle Facture' pour commencer" FontSize="13" Foreground="#9E9E9E" Margin="0,8,0,0" HorizontalAlignment="Center"/>
                     </StackPanel>
                 </Border>
+
+                <controls:PaginationBar Grid.Row="1"
+                                        PageNumber="{Binding PageNumber}"
+                                        TotalPages="{Binding TotalPages}"
+                                        TotalCount="{Binding TotalCount}"
+                                        PreviousCommand="{Binding PreviousPageCommand}"
+                                        NextCommand="{Binding NextPageCommand}"/>
               </Grid>
             </materialDesign:Card>
         </Grid>
@@ -367,11 +379,13 @@
                                                 <RowDefinition Height="Auto"/>
                                             </Grid.RowDefinitions>
 
-                                            <!-- Numéro facture -->
+                                            <!-- Numéro facture (généré automatiquement par le serveur à l'enregistrement) -->
                                             <TextBox Grid.Row="0" Grid.Column="0"
-                                             materialDesign:HintAssist.Hint="N° Facture *"
+                                             materialDesign:HintAssist.Hint="N° Facture (automatique)"
                                              Style="{StaticResource MaterialDesignOutlinedTextBox}"
-                                             Text="{Binding DialogFacture.NumeroFacture, UpdateSourceTrigger=PropertyChanged}"/>
+                                             Text="{Binding DialogFacture.NumeroFacture, Mode=OneWay}"
+                                             IsReadOnly="True"
+                                             Background="#F0F0F0"/>
 
                                             <!-- Date facture -->
                                             <DatePicker Grid.Row="0" Grid.Column="2"

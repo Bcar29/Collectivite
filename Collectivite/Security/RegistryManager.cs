@@ -12,6 +12,7 @@ namespace Collectivite.Security
     {
         private const string RegistryPath = @"SOFTWARE\MonLogiciel";
         private const string ConnectionStringKey = "ConnectionString";
+        private const string SharedFilesPathKey = "SharedFilesPath";
 
         /// <summary>
         /// Vérifie si la configuration existe dans le registre.
@@ -142,6 +143,46 @@ namespace Collectivite.Security
             catch (Exception)
             {
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Sauvegarde le dossier partagé (réseau) utilisé pour stocker les fichiers physiques des
+        /// pièces jointes et documents Tiers, afin qu'ils restent accessibles depuis n'importe quel
+        /// poste connecté à la même base centrale. Non chiffré : ce n'est pas une donnée sensible.
+        /// </summary>
+        public static void SaveSharedFilesPath(string sharedFilesPath)
+        {
+            using (var key = Registry.CurrentUser.CreateSubKey(RegistryPath, RegistryKeyPermissionCheck.ReadWriteSubTree))
+            {
+                if (key == null)
+                    throw new InvalidOperationException($"Impossible de créer ou d'ouvrir la clé de registre : {RegistryPath}");
+
+                if (string.IsNullOrWhiteSpace(sharedFilesPath))
+                    key.DeleteValue(SharedFilesPathKey, throwOnMissingValue: false);
+                else
+                    key.SetValue(SharedFilesPathKey, sharedFilesPath.Trim(), RegistryValueKind.String);
+            }
+        }
+
+        /// <summary>
+        /// Récupère le dossier partagé configuré, ou null si non configuré (auquel cas les
+        /// services de fichiers repli ent sur un dossier local, pour ne pas casser un usage
+        /// mono-poste existant).
+        /// </summary>
+        public static string? GetSharedFilesPath()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(RegistryPath))
+                {
+                    var value = key?.GetValue(SharedFilesPathKey)?.ToString();
+                    return string.IsNullOrWhiteSpace(value) ? null : value;
+                }
+            }
+            catch (Exception)
+            {
+                return null;
             }
         }
 

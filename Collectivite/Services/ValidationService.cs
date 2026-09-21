@@ -139,6 +139,13 @@ namespace Collectivite.Services
 
                 using var context = new AppDbContext();
 
+                // Verrou pessimiste sur la ligne Mandat : sérialise les tentatives de validation
+                // concurrentes (deux postes qui valideraient le même mandat au même instant) pour
+                // empêcher un double passage Non_Validé → Validé, qui doublerait l'incrément de
+                // BudgetLine.MontantRealise ci-dessous.
+                using var transaction = await context.Database.BeginTransactionAsync();
+                await context.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Mandats WHERE Id = {idMandat} FOR UPDATE");
+
                 var mandat = await context.Mandats
                     .Include(m => m.Engagement)
                         .ThenInclude(e => e.BudgetLine)
@@ -175,6 +182,8 @@ namespace Collectivite.Services
                     $"Validation du mandat | ID: {mandat.Id} | ID: {mandat.NumeroMandat}  | Montant: {mandat.MontantNet:N0}",
                     SessionManager.CurrentUser?.Username ?? "Utilisateur Inconnu");
                 }
+
+                await transaction.CommitAsync();
 
                 // Notification in-app : ne doit jamais faire échouer la validation du mandat.
                 try
@@ -273,6 +282,12 @@ namespace Collectivite.Services
 
                 using var context = new AppDbContext();
 
+                // Verrou pessimiste sur la ligne OrdreRecette : même logique que pour les
+                // mandats, pour empêcher deux validations concurrentes de doubler l'incrément de
+                // BudgetLine.MontantRealise ci-dessous.
+                using var transaction = await context.Database.BeginTransactionAsync();
+                await context.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM OrdreRecettes WHERE Id = {idOrdreRecette} FOR UPDATE");
+
                 var ordreRecette = await context.OrdreRecettes
                     .Include(o => o.BudgetLine)
                         .ThenInclude(b => b.Nommenclature)
@@ -331,6 +346,8 @@ namespace Collectivite.Services
                         $"Validation de Ordre Recette | ID: {ordreRecette.Id} | ID: {ordreRecette.NumeroOrdre}  | Montant: {ordreRecette.MontantOrdre:N0}",
                         SessionManager.CurrentUser?.Username ?? "Utilisateur Inconnu");
                 }
+
+                await transaction.CommitAsync();
 
                 return (true, "Ordre de recette validé avec succès.");
             }

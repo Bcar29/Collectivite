@@ -249,14 +249,18 @@ namespace Collectivite.ViewModels
 
                 // ══════════════════════════════════════════════════════
                 // MODIFIÉ : Calculer le statut et le montant payé
+                // Une seule requête groupée pour tous les mandats de la page (au lieu d'un
+                // aller-retour par mandat) : sensible dès que la base n'est plus en local.
                 // ══════════════════════════════════════════════════════
                 var paiementService = new MandatPaiementService();
                 _montantsPayes.Clear(); // Réinitialiser le dictionnaire
 
+                var montantsPayes = await paiementService.GetMontantsPayesAsync(mandats.Select(m => m.Id));
+
                 foreach (var m in mandats)
                 {
-                    var (montantPaye, statut) = await paiementService.GetInfoPaiementAsync(m.Id, m.MontantNet);
-                    m.Status = statut;
+                    var montantPaye = montantsPayes.TryGetValue(m.Id, out var v) ? v : 0m;
+                    m.Status = paiementService.GetStatut(m.MontantNet, montantPaye);
                     _montantsPayes[m.Id] = montantPaye; // Stocker le montant payé
                 }
 
@@ -325,14 +329,18 @@ namespace Collectivite.ViewModels
 
                 // ══════════════════════════════════════════════════════
                 // MODIFIÉ : Calculer le statut et le montant payé
+                // Une seule requête groupée pour tous les mandats de la page (au lieu d'un
+                // aller-retour par mandat) : sensible dès que la base n'est plus en local.
                 // ══════════════════════════════════════════════════════
                 var paiementService = new MandatPaiementService();
                 _montantsPayes.Clear(); // Réinitialiser le dictionnaire
 
+                var montantsPayes = await paiementService.GetMontantsPayesAsync(mandats.Select(m => m.Id));
+
                 foreach (var m in mandats)
                 {
-                    var (montantPaye, statut) = await paiementService.GetInfoPaiementAsync(m.Id, m.MontantNet);
-                    m.Status = statut;
+                    var montantPaye = montantsPayes.TryGetValue(m.Id, out var v) ? v : 0m;
+                    m.Status = paiementService.GetStatut(m.MontantNet, montantPaye);
                     _montantsPayes[m.Id] = montantPaye; // Stocker le montant payé
                 }
 

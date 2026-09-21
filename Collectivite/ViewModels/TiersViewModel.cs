@@ -88,8 +88,10 @@ namespace Collectivite.ViewModels
                 CheckDocumentsObligatoiresCommand = new RelayCommand(async _ => await CheckDocumentsObligatoiresAsync());
                 ViewDocumentsExpiresCommand = new RelayCommand(async _ => await ViewDocumentsExpiresAsync());
 
-                // Charger les données
-                System.Threading.Tasks.Task.Run(async () => await LoadDataAsync()).Wait();
+                // Charger les données de façon asynchrone (comme les autres pages) : un chargement
+                // bloquant ici (.Wait()) figeait toute la fenêtre le temps de la requête, ce qui
+                // devient visible dès que la base n'est plus en local (VPN).
+                _ = LoadDataAsync();
             }
             catch (Exception ex)
             {
