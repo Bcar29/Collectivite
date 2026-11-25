@@ -20,6 +20,8 @@ namespace Collectivite.Utils
             // ───────────── Permissions existantes ─────────────
             new Permission { Name = "Approuver le budget", Code = "Budget.Approve", Description = "Permet d'approuver le budget primitif." },
             new Permission { Name = "Valider le budget", Code = "Budget.Validate", Description = "Permet de valider le budget primitif." },
+            new Permission { Name = "Générer les prévisions", Code = "Prevision.Generate", Description = "Permet de calculer, consulter et enregistrer les prévisions générées à partir des exercices précédents." },
+            new Permission { Name = "Appliquer les prévisions générées", Code = "Prevision.Apply", Description = "Permet de reporter les prévisions générées dans le budget de l'exercice à préparer." },
             // new Permission { Name = "Gérer les remaniements", Code = "Remaniement.Manage", Description = "Permet d'ajouter/supprimer des remaniements." },
             // new Permission { Name = "Gérer les finances", Code = "Finance.Manage", Description = "Accès aux écrans financiers (mandats, recettes, etc.)." },
             // new Permission { Name = "Enregistrer les courriers", Code = "Courrier.Register", Description = "Permet l'enregistrement des courriers entrants/sortants." },
@@ -223,7 +225,8 @@ namespace Collectivite.Utils
             "BudgetLine.Create", "BudgetLine.Edit", "BudgetLine.View", "BudgetLine.Delete",
             "BudgetPrimitif.Create", "BudgetPrimitif.Edit", "BudgetPrimitif.View", "BudgetPrimitif.Delete",
             "Remaniement.Create", "Remaniement.Edit", "Remaniement.View", "Remaniement.Delete",
-            "Synthese.View", "CompteAdministratif.View"
+            "Synthese.View", "CompteAdministratif.View",
+            "Prevision.Generate", "Prevision.Apply"
         };
 
         private static readonly string[] EcrituresComptables = new[]

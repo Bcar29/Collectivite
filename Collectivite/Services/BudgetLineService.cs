@@ -546,6 +546,157 @@ namespace Collectivite.Services
         }
 
         // ═══════════════════════════════════════════════════════════
+        // APPLICATION GROUPÉE DE MONTANTS PRÉVUS (génération des prévisions)
+        // ═══════════════════════════════════════════════════════════
+
+        /// <summary>
+        /// Écrit en une seule passe les montants prévus de plusieurs lignes-feuilles d'un budget,
+        /// sur le contexte fourni (l'appelant gère la transaction et le SaveChanges). Reproduit
+        /// exactement les règles de <see cref="CreateBudgetLineAsync"/> / <see cref="UpdateBudgetLineAsync"/> :
+        /// totaux recettes/dépenses du budget (hors 110 et 662), report de 60 % des recettes de
+        /// fonctionnement sur les prélèvements 110 et 662, recalcul des lignes parentes.
+        /// Indispensable sur base distante : l'appel unitaire coûte plusieurs allers-retours par
+        /// ligne et par ancêtre, soit des milliers pour un budget complet.
+        /// </summary>
+        /// <returns>Les lignes-feuilles écrites, indexées par nomenclature (Id renseigné après SaveChanges).</returns>
+        public static async Task<Dictionary<int, BudgetLine>> AppliquerMontantsPrevusAsync(
+            AppDbContext context,
+            int budgetPrimitifId,
+            IReadOnlyDictionary<int, decimal> montantsParNomenclature)
+        {
+            var budget = await context.BudgetsPrimitifs.FirstOrDefaultAsync(b => b.Id == budgetPrimitifId)
+                ?? throw new InvalidOperationException("Budget primitif introuvable.");
+
+            if (budget.Status == BudgetPrimitif.Statusbudget.VALIDATED)
+                throw new InvalidOperationException("Le budget cible est déjà validé : il ne peut plus être modifié.");
+
+            var nomenclatures = await context.Nommenclatures.AsNoTracking().ToDictionaryAsync(n => n.Id);
+            var idsParents = nomenclatures.Values.Where(n => n.ParentId.HasValue).Select(n => n.ParentId!.Value).ToHashSet();
+
+            var lignes = (await context.BudgetLines
+                    .Where(b => b.BudgetPrimitifId == budgetPrimitifId)
+                    .ToListAsync())
+                .GroupBy(b => b.NommenclatureId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            BudgetLine ObtenirOuCreer(int nomenclatureId)
+            {
+                if (!lignes.TryGetValue(nomenclatureId, out var ligne))
+                {
+                    ligne = new BudgetLine
+                    {
+                        BudgetPrimitifId = budgetPrimitifId,
+                        NommenclatureId = nomenclatureId,
+                        MontantPrevu = 0,
+                        MontantActu = 0
+                    };
+                    context.BudgetLines.Add(ligne);
+                    lignes[nomenclatureId] = ligne;
+                }
+                return ligne;
+            }
+
+            var ecrites = new Dictionary<int, BudgetLine>();
+            var modifiees = new HashSet<int>();
+            decimal deltaRecettesFonctionnement = 0m;
+
+            foreach (var (nomenclatureId, montantDemande) in montantsParNomenclature)
+            {
+                if (!nomenclatures.TryGetValue(nomenclatureId, out var nomenclature))
+                    throw new InvalidOperationException($"Nomenclature {nomenclatureId} introuvable.");
+                if (idsParents.Contains(nomenclatureId))
+                    throw new InvalidOperationException($"{nomenclature.DisplayLabel} possède des sous-niveaux : seules les lignes-feuilles reçoivent un montant.");
+                if (EstLignePrelevement(nomenclature))
+                    throw new InvalidOperationException($"{nomenclature.DisplayLabel} est calculée automatiquement (60 % des recettes de fonctionnement).");
+                if (montantDemande < 0)
+                    throw new InvalidOperationException($"{nomenclature.DisplayLabel} : le montant prévu ne peut pas être négatif.");
+
+                var montant = Math.Round(montantDemande, 2, MidpointRounding.AwayFromZero);
+                var ligne = ObtenirOuCreer(nomenclatureId);
+                ecrites[nomenclatureId] = ligne;
+
+                var delta = montant - ligne.MontantPrevu;
+                if (delta == 0) continue;
+
+                ligne.MontantPrevu = montant;
+                ligne.MontantActu = montant;
+                modifiees.Add(nomenclatureId);
+
+                if (nomenclature.Nature == NatureType.Recette)
+                {
+                    budget.MontantRecette += delta;
+                    if (nomenclature.Section == SectionType.Fonctionnement)
+                        deltaRecettesFonctionnement += delta;
+                }
+                else
+                {
+                    budget.MontantDepense += delta;
+                }
+            }
+
+            if (deltaRecettesFonctionnement != 0)
+            {
+                foreach (var article in new[] { "110", "662" })
+                {
+                    var prelevement = nomenclatures.Values.FirstOrDefault(n => n.Article == article);
+                    if (prelevement == null) continue;
+
+                    var lignePrelevement = ObtenirOuCreer(prelevement.Id);
+                    lignePrelevement.MontantPrevu += deltaRecettesFonctionnement * 0.6m;
+                    lignePrelevement.MontantActu = lignePrelevement.MontantPrevu;
+                    modifiees.Add(prelevement.Id);
+                }
+            }
+
+            // Ancêtres de toutes les lignes modifiées, traités du plus profond au plus haut pour
+            // que chaque parent somme des enfants déjà à jour (même règle que RecalculateAncestorsAsync).
+            int Profondeur(int id)
+            {
+                var p = 0;
+                var courant = nomenclatures[id].ParentId;
+                while (courant.HasValue && nomenclatures.TryGetValue(courant.Value, out var parent))
+                {
+                    p++;
+                    courant = parent.ParentId;
+                }
+                return p;
+            }
+
+            var ancetres = new HashSet<int>();
+            foreach (var id in modifiees)
+            {
+                var courant = nomenclatures[id].ParentId;
+                while (courant.HasValue && nomenclatures.TryGetValue(courant.Value, out var parent))
+                {
+                    ancetres.Add(parent.Id);
+                    courant = parent.ParentId;
+                }
+            }
+
+            var enfantsParParent = nomenclatures.Values
+                .Where(n => n.ParentId.HasValue)
+                .GroupBy(n => n.ParentId!.Value)
+                .ToDictionary(g => g.Key, g => g.Select(n => n.Id).ToList());
+
+            foreach (var parentId in ancetres.OrderByDescending(Profondeur))
+            {
+                var somme = enfantsParParent.TryGetValue(parentId, out var enfants)
+                    ? enfants.Where(lignes.ContainsKey).Sum(e => lignes[e].MontantPrevu)
+                    : 0m;
+
+                var ligneParent = ObtenirOuCreer(parentId);
+                ligneParent.MontantPrevu = somme;
+                ligneParent.MontantActu = somme;
+            }
+
+            return ecrites;
+        }
+
+        /// <summary>Lignes 110 / 662 : alimentées automatiquement (60 % des recettes de fonctionnement).</summary>
+        public static bool EstLignePrelevement(Nommenclature nomenclature)
+            => nomenclature.Article == "110" || nomenclature.Article == "662";
+
+        // ═══════════════════════════════════════════════════════════
         // HELPER : RECALCUL DES ANCÊTRES
         // ═══════════════════════════════════════════════════════════
 

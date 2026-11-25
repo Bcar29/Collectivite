@@ -1360,6 +1360,214 @@ namespace Collectivite.Migrations
                     b.ToTable("PiecesJointes");
                 });
 
+            modelBuilder.Entity("Collectivite.Models.PrevisionGeneration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppliqueePar")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Avertissements")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CreePar")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime?>("DateApplication")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("DateCreation")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("DateModification")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateOnly>("DateReference")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ExerciceCibleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiePar")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<decimal>("PoidsN1")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("PoidsN2")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("PoidsN3")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("PoidsN4")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("ResumeExercices")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExerciceCibleId", "DateCreation");
+
+                    b.ToTable("PrevisionGenerations");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PrevisionGenereeDetail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Annee")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CoefficientEstimation")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("Commentaire")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Contribution")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<bool>("EstDisponible")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("EstExcluParUtilisateur")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("ExerciceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LibelleExercice")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Methode")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MontantPrevision")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("MontantPrevuInitial")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("MontantRealiseConstate")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("MontantRealiseRetenu")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("MotifIndisponibilite")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<decimal>("PoidsNominal")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("PoidsNormalise")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<int>("PrevisionGenereeLigneId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rang")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ValeurIntermediaire")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrevisionGenereeLigneId");
+
+                    b.ToTable("PrevisionGenereeDetails");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PrevisionGenereeLigne", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Alertes")
+                        .HasColumnType("text");
+
+                    b.Property<int>("AlertesFlags")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BudgetLineId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CodeNomenclature")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<bool>("EstSelectionnee")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("ForcerRemplacement")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("IntituleNomenclature")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<decimal?>("MontantApplique")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal>("MontantExistant")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal?>("MontantPropose")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<decimal?>("MontantRetenu")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<int>("Nature")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NommenclatureId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrevisionGenerationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NommenclatureId");
+
+                    b.HasIndex("PrevisionGenerationId", "NommenclatureId")
+                        .IsUnique();
+
+                    b.ToTable("PrevisionGenereeLignes");
+                });
+
             modelBuilder.Entity("Collectivite.Models.Remaniement", b =>
                 {
                     b.Property<int>("Id")
@@ -1931,6 +2139,47 @@ namespace Collectivite.Migrations
                     b.Navigation("Tiers");
                 });
 
+            modelBuilder.Entity("Collectivite.Models.PrevisionGeneration", b =>
+                {
+                    b.HasOne("Collectivite.Models.Exercice", "ExerciceCible")
+                        .WithMany()
+                        .HasForeignKey("ExerciceCibleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ExerciceCible");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PrevisionGenereeDetail", b =>
+                {
+                    b.HasOne("Collectivite.Models.PrevisionGenereeLigne", "Ligne")
+                        .WithMany("Details")
+                        .HasForeignKey("PrevisionGenereeLigneId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ligne");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PrevisionGenereeLigne", b =>
+                {
+                    b.HasOne("Collectivite.Models.Nommenclature", "Nommenclature")
+                        .WithMany()
+                        .HasForeignKey("NommenclatureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Collectivite.Models.PrevisionGeneration", "Generation")
+                        .WithMany("Lignes")
+                        .HasForeignKey("PrevisionGenerationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Generation");
+
+                    b.Navigation("Nommenclature");
+                });
+
             modelBuilder.Entity("Collectivite.Models.Remaniement", b =>
                 {
                     b.HasOne("Collectivite.Models.BudgetLine", "BudgetLine")
@@ -2060,6 +2309,16 @@ namespace Collectivite.Migrations
             modelBuilder.Entity("Collectivite.Models.Permission", b =>
                 {
                     b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PrevisionGeneration", b =>
+                {
+                    b.Navigation("Lignes");
+                });
+
+            modelBuilder.Entity("Collectivite.Models.PrevisionGenereeLigne", b =>
+                {
+                    b.Navigation("Details");
                 });
 
             modelBuilder.Entity("Collectivite.Models.Role", b =>

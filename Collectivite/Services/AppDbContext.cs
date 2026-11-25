@@ -54,6 +54,11 @@ namespace Collectivite.Services
         public DbSet<NotificationTemplate> NotificationTemplates { get; set; }
         public DbSet<Notification> Notifications { get; set; }
 
+        // Génération automatique des prévisions budgétaires (avec trace des calculs)
+        public DbSet<PrevisionGeneration> PrevisionGenerations { get; set; }
+        public DbSet<PrevisionGenereeLigne> PrevisionGenereeLignes { get; set; }
+        public DbSet<PrevisionGenereeDetail> PrevisionGenereeDetails { get; set; }
+
         // Constructeur par défaut pour les migrations
         public AppDbContext() { }
 
@@ -549,6 +554,42 @@ namespace Collectivite.Services
 
             modelBuilder.Entity<Notification>()
                 .HasIndex(n => new { n.UtilisateurId, n.DateLecture });
+
+            // ════════════════════════════════════════════════════════
+            // GÉNÉRATION AUTOMATIQUE DES PRÉVISIONS
+            // ════════════════════════════════════════════════════════
+            // Restrict vers Exercice / Nomenclature : une trace de calcul ne doit pas disparaître
+            // silencieusement avec les données dont elle justifie les montants.
+            modelBuilder.Entity<PrevisionGeneration>()
+                .HasOne(g => g.ExerciceCible)
+                .WithMany()
+                .HasForeignKey(g => g.ExerciceCibleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PrevisionGeneration>()
+                .HasIndex(g => new { g.ExerciceCibleId, g.DateCreation });
+
+            modelBuilder.Entity<PrevisionGenereeLigne>()
+                .HasOne(l => l.Generation)
+                .WithMany(g => g.Lignes)
+                .HasForeignKey(l => l.PrevisionGenerationId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PrevisionGenereeLigne>()
+                .HasOne(l => l.Nommenclature)
+                .WithMany()
+                .HasForeignKey(l => l.NommenclatureId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<PrevisionGenereeLigne>()
+                .HasIndex(l => new { l.PrevisionGenerationId, l.NommenclatureId })
+                .IsUnique();
+
+            modelBuilder.Entity<PrevisionGenereeDetail>()
+                .HasOne(d => d.Ligne)
+                .WithMany(l => l.Details)
+                .HasForeignKey(d => d.PrevisionGenereeLigneId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
     }

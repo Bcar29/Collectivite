@@ -416,6 +416,20 @@ namespace Collectivite
 
         // Gestion d'activation/désactivation des boutons Saisie et Budget Primitif en fonction de l'état du budget primitif
 
+        private void BtnGenerationPrevisions_Click(object sender, RoutedEventArgs e)
+        {
+            if (!SessionManager.HasPermission(PrevisionBudgetaireService.PermissionGenerer))
+            {
+                NotificationService.ShowWarning("Vous n'avez pas la permission nécessaire pour cette action.");
+                _viewModel.IsMenuOpen = false;
+                return;
+            }
+
+            _viewModel.UpdatePageTitle("GESTION BUDGÉTAIRE - GÉNÉRATION DES PRÉVISIONS");
+            NavigationService.Instance.NavigateTo(new Views.Pages.PrevisionBudgetairePage());
+            _viewModel.IsMenuOpen = false;
+        }
+
         private async void BtnSaisie_Click(object sender, RoutedEventArgs e)
         {
             if(!SessionManager.HasPermission("BudgetPrimitif.View"))

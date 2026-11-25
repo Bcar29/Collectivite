@@ -359,6 +359,17 @@
                                             </StackPanel>
                                         </Button>
 
+                                        <Button Style="{StaticResource MenuButtonStyle}" Click="BtnGenerationPrevisions_Click">
+                                            <StackPanel Orientation="Horizontal">
+                                                <materialDesign:PackIcon Kind="ChartTimelineVariant"
+                                                   VerticalAlignment="Center"
+                                                   Width="22"
+                                                   Height="22"
+                                                   Margin="0,0,15,0"/>
+                                                <TextBlock Text="Génération des prévisions" FontSize="12" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+
                                         <Button  Style="{StaticResource MenuButtonStyle}" Click="Sythese_Click">
                                             <StackPanel Orientation="Horizontal">
                                                 <materialDesign:PackIcon Kind="FileDocument" 

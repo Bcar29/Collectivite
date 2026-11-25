@@ -1,0 +1,431 @@
+<Page x:Class="Collectivite.Views.Pages.PrevisionBudgetairePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+      xmlns:viewModels="clr-namespace:Collectivite.ViewModels"
+      xmlns:utils="clr-namespace:Collectivite.Utils"
+      Language="fr-FR"
+      Background="{StaticResource AppPageBackgroundBrush}">
+
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <utils:InverseBooleanConverter x:Key="InverseBool"/>
+
+        <Style x:Key="MontantCellStyle" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+
+        <Style x:Key="LibelleTotalStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource AppMutedTextBrush}"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+
+        <Style x:Key="ValeurTotalStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+    </Page.Resources>
+
+    <Page.DataContext>
+        <viewModels:PrevisionBudgetaireViewModel/>
+    </Page.DataContext>
+
+    <Grid>
+        <!-- Chargement -->
+        <Grid Background="#80000000"
+              Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"
+              Panel.ZIndex="999">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ProgressBar Style="{StaticResource MaterialDesignCircularProgressBar}"
+                             IsIndeterminate="True" Width="60" Height="60"/>
+                <TextBlock Text="{Binding MessageChargement}" Foreground="White" FontSize="16"
+                           Margin="0,20,0,0" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- En-tête -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal">
+                    <materialDesign:PackIcon Kind="ChartTimelineVariant" Style="{StaticResource PageHeaderIconStyle}"/>
+                    <TextBlock Text="Génération des prévisions budgétaires" Style="{StaticResource PageTitleTextStyle}"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource SectionSubtitleTextStyle}" Margin="47,4,0,0"
+                           Text="Proposition = moyenne pondérée, sur les 4 exercices précédents, de (prévision définitive + réalisation) / 2. Réalisation : encaissé pour les recettes, payé pour les dépenses. L'exercice en cours est estimé sur l'année entière."/>
+            </StackPanel>
+
+            <!-- Paramètres -->
+            <materialDesign:Card Grid.Row="1" Padding="16,12" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal">
+                        <ComboBox materialDesign:HintAssist.Hint="Exercice à préparer"
+                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                  ItemsSource="{Binding ExercicesCibles}"
+                                  SelectedItem="{Binding SelectedExerciceCible}"
+                                  DisplayMemberPath="Libelle"
+                                  Width="200" Margin="0,0,16,8"/>
+
+                        <TextBox materialDesign:HintAssist.Hint="Poids N-1"
+                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 Text="{Binding PoidsN1, UpdateSourceTrigger=LostFocus}"
+                                 Width="90" Margin="0,0,8,8"/>
+                        <TextBox materialDesign:HintAssist.Hint="Poids N-2"
+                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 Text="{Binding PoidsN2, UpdateSourceTrigger=LostFocus}"
+                                 Width="90" Margin="0,0,8,8"/>
+                        <TextBox materialDesign:HintAssist.Hint="Poids N-3"
+                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 Text="{Binding PoidsN3, UpdateSourceTrigger=LostFocus}"
+                                 Width="90" Margin="0,0,8,8"/>
+                        <TextBox materialDesign:HintAssist.Hint="Poids N-4"
+                                 Style="{StaticResource MaterialDesignOutlinedTextBox}"
+                                 Text="{Binding PoidsN4, UpdateSourceTrigger=LostFocus}"
+                                 Width="90" Margin="0,0,16,8"/>
+
+                        <TextBox materialDesign:HintAssist.Hint="Date de référence"
+                                 Style="{StaticResource ComputedFieldTextBoxStyle}"
+                                 Text="{Binding DateReference, StringFormat=dd/MM/yyyy, Mode=OneWay}"
+                                 ToolTip="Date à laquelle l'avancement de l'exercice en cours est mesuré (aujourd'hui)."
+                                 Width="130" Margin="0,0,16,8"/>
+
+                        <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                                Command="{Binding CalculerCommand}"
+                                Height="40" Margin="0,0,0,8"
+                                ToolTip="Calcule une nouvelle proposition (rien n'est enregistré à ce stade).">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Calculator" Margin="0,0,6,0"/>
+                                <TextBlock Text="Calculer"/>
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal">
+                        <ComboBox materialDesign:HintAssist.Hint="Générations précédentes (trace)"
+                                  Style="{StaticResource MaterialDesignOutlinedComboBox}"
+                                  ItemsSource="{Binding Generations}"
+                                  SelectedItem="{Binding SelectedGenerationHistorique}"
+                                  DisplayMemberPath="DisplayLabel"
+                                  Width="380" Margin="0,0,16,0"/>
+
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Command="{Binding RafraichirCommand}" Height="40" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="Refresh" Margin="0,0,6,0"/>
+                                <TextBlock Text="Rafraîchir"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Command="{Binding ExporterCommand}" Height="40" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="MicrosoftExcel" Margin="0,0,6,0"/>
+                                <TextBlock Text="Exporter la justification"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignOutlinedButton}"
+                                Command="{Binding EnregistrerCommand}" Height="40" Margin="0,0,8,0"
+                                ToolTip="Enregistre la génération en brouillon pour la reprendre plus tard.">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="ContentSave" Margin="0,0,6,0"/>
+                                <TextBlock Text="Enregistrer le brouillon"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource MaterialDesignRaisedButton}"
+                                Background="{StaticResource AppSuccessBrush}" BorderBrush="{StaticResource AppSuccessBrush}"
+                                Command="{Binding AppliquerCommand}" Height="40"
+                                ToolTip="Reporte les montants retenus dans le budget de l'exercice à préparer.">
+                            <StackPanel Orientation="Horizontal">
+                                <materialDesign:PackIcon Kind="DatabaseImport" Margin="0,0,6,0"/>
+                                <TextBlock Text="Appliquer au budget"/>
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </Grid>
+            </materialDesign:Card>
+
+            <!-- Contexte de la génération affichée -->
+            <StackPanel Grid.Row="2" Margin="0,0,0,8" Visibility="{Binding AGeneration, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding TitreGeneration}" FontWeight="SemiBold" FontSize="14"/>
+                <TextBlock Text="{Binding PoidsAppliques}" Style="{StaticResource SectionSubtitleTextStyle}" Margin="0,2,0,0"/>
+                <Expander Header="Exercices utilisés et avertissements" Margin="0,4,0,0" Padding="8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ResumeExercices}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/>
+                        <Border Background="{StaticResource AppWarningLightBrush}" BorderBrush="{StaticResource AppWarningBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8,0,0"
+                                Visibility="{Binding AAvertissements, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding Avertissements}" TextWrapping="Wrap" FontSize="12"/>
+                        </Border>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+
+            <!-- Lignes + justification -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <materialDesign:Card Grid.Column="0" Padding="0">
+                    <DockPanel>
+                        <TabControl DockPanel.Dock="Top" SelectedIndex="{Binding SelectedOngletIndex}"
+                                    Style="{StaticResource MaterialDesignTabControl}">
+                            <TabItem Header="Recettes de fonctionnement"/>
+                            <TabItem Header="Recettes d'investissement"/>
+                            <TabItem Header="Dépenses de fonctionnement"/>
+                            <TabItem Header="Dépenses d'investissement"/>
+                        </TabControl>
+
+                        <DockPanel DockPanel.Dock="Top" Margin="12,6">
+                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                <Button Style="{StaticResource MaterialDesignFlatButton}" Content="Tout cocher"
+                                        Command="{Binding ToutSelectionnerCommand}"/>
+                                <Button Style="{StaticResource MaterialDesignFlatButton}" Content="Tout décocher"
+                                        Command="{Binding ToutDeselectionnerCommand}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox materialDesign:HintAssist.Hint="Rechercher (code ou intitulé)"
+                                         Text="{Binding Recherche, UpdateSourceTrigger=PropertyChanged}"
+                                         Width="260" Margin="0,0,16,0" VerticalAlignment="Center"/>
+                                <CheckBox Content="Lignes avec alertes uniquement" IsChecked="{Binding AlertesSeulement}"
+                                          VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <DataGrid ItemsSource="{Binding LignesAffichees}"
+                                  SelectedItem="{Binding SelectedLigne}"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  SelectionMode="Single"
+                                  SelectionUnit="FullRow"
+                                  GridLinesVisibility="Horizontal"
+                                  EnableRowVirtualization="True"
+                                  materialDesign:DataGridAssist.CellPadding="6 4 6 4"
+                                  materialDesign:DataGridAssist.ColumnHeaderPadding="6">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Retenir" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding EstSelectionnee, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding EstModifiable}"
+                                                      HorizontalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTemplateColumn Header="" Width="32">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <materialDesign:PackIcon Kind="AlertCircleOutline"
+                                                                     Foreground="{StaticResource AppWarningBrush}"
+                                                                     ToolTip="{Binding Alertes}"
+                                                                     Visibility="{Binding AAlertes, Converter={StaticResource BoolToVis}}"
+                                                                     VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="80" IsReadOnly="True"/>
+                                <DataGridTextColumn Header="Intitulé" Binding="{Binding Intitule}" Width="*" MinWidth="220" IsReadOnly="True"/>
+
+                                <DataGridTextColumn Header="V N-1" Width="110" IsReadOnly="True"
+                                                    Binding="{Binding ValeurN1, StringFormat=N2, TargetNullValue='—'}"
+                                                    ElementStyle="{StaticResource MontantCellStyle}"/>
+                                <DataGridTextColumn Header="V N-2" Width="110" IsReadOnly="True"
+                                                    Binding="{Binding ValeurN2, StringFormat=N2, TargetNullValue='—'}"
+                                                    ElementStyle="{StaticResource MontantCellStyle}"/>
+                                <DataGridTextColumn Header="V N-3" Width="110" IsReadOnly="True"
+                                                    Binding="{Binding ValeurN3, StringFormat=N2, TargetNullValue='—'}"
+                                                    ElementStyle="{StaticResource MontantCellStyle}"/>
+                                <DataGridTextColumn Header="V N-4" Width="110" IsReadOnly="True"
+                                                    Binding="{Binding ValeurN4, StringFormat=N2, TargetNullValue='—'}"
+                                                    ElementStyle="{StaticResource MontantCellStyle}"/>
+
+                                <DataGridTextColumn Header="Proposé" Width="120" IsReadOnly="True"
+                                                    Binding="{Binding MontantPropose, StringFormat=N2, TargetNullValue='—'}">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource MontantCellStyle}">
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+
+                                <DataGridTemplateColumn Header="Retenu" Width="130">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBox Text="{Binding MontantRetenuTexte, UpdateSourceTrigger=LostFocus}"
+                                                     IsReadOnly="{Binding EstModifiable, Converter={StaticResource InverseBool}}"
+                                                     HorizontalContentAlignment="Right"
+                                                     ToolTip="Montant reporté dans le budget. Videz le champ pour revenir au montant proposé.">
+                                                <TextBox.Style>
+                                                    <Style TargetType="TextBox" BasedOn="{StaticResource MaterialDesignTextBox}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding EstModifiee}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource AppPrimaryDarkBrush}"/>
+                                                                <Setter Property="FontWeight" Value="Bold"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBox.Style>
+                                            </TextBox>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="Déjà au budget" Width="120" IsReadOnly="True"
+                                                    Binding="{Binding MontantExistant, StringFormat=N2}"
+                                                    ElementStyle="{StaticResource MontantCellStyle}"/>
+
+                                <DataGridTemplateColumn Header="Remplacer" Width="80">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding ForcerRemplacement, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding EstModifiable}"
+                                                      Visibility="{Binding ADejaUnMontant, Converter={StaticResource BoolToVis}}"
+                                                      HorizontalAlignment="Center"
+                                                      ToolTip="Remplacer explicitement le montant déjà saisi dans le budget."/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" Width="170" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </materialDesign:Card>
+
+                <!-- Justification de la ligne sélectionnée -->
+                <materialDesign:Card Grid.Column="1" Width="520" Margin="10,0,0,0" Padding="14"
+                                     Visibility="{Binding ALigneSelectionnee, Converter={StaticResource BoolToVis}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Justification" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Margin="0,2,0,8" TextWrapping="Wrap" Foreground="{StaticResource AppMutedTextBrush}">
+                                <Run Text="{Binding SelectedLigne.Code, Mode=OneWay}"/>
+                                <Run Text="–"/>
+                                <Run Text="{Binding SelectedLigne.Intitule, Mode=OneWay}"/>
+                            </TextBlock>
+
+                            <Border Background="{StaticResource AppWarningLightBrush}" BorderBrush="{StaticResource AppWarningBrush}"
+                                    BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,10"
+                                    Visibility="{Binding SelectedLigne.AAlertes, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="Alertes" FontWeight="SemiBold" Foreground="{StaticResource AppWarningBrush}"/>
+                                    <TextBlock Text="{Binding SelectedLigne.Alertes}" TextWrapping="Wrap" FontSize="12"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="Exercices historiques (décochez « Retenu » pour écarter une année atypique)"
+                                       Style="{StaticResource SectionSubtitleTextStyle}" Margin="0,0,0,4"/>
+                            <DataGrid ItemsSource="{Binding SelectedLigne.Details}"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                      materialDesign:DataGridAssist.CellPadding="4 2 4 2"
+                                      materialDesign:DataGridAssist.ColumnHeaderPadding="4"
+                                      FontSize="11">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Rang" Binding="{Binding Rang}" IsReadOnly="True"/>
+                                    <DataGridTextColumn Header="Exercice" Binding="{Binding Exercice}" IsReadOnly="True"/>
+                                    <DataGridTemplateColumn Header="Retenu">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding EstExclu, Converter={StaticResource InverseBool}, UpdateSourceTrigger=PropertyChanged}"
+                                                          IsEnabled="{Binding PeutExclure}"
+                                                          Visibility="{Binding EstDisponible, Converter={StaticResource BoolToVis}}"
+                                                          HorizontalAlignment="Center"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Prévision déf." Binding="{Binding Prevision, StringFormat=N2}" IsReadOnly="True"
+                                                        ElementStyle="{StaticResource MontantCellStyle}"/>
+                                    <DataGridTextColumn Header="Réalisé" Binding="{Binding RealiseRetenu, StringFormat=N2}" IsReadOnly="True"
+                                                        ElementStyle="{StaticResource MontantCellStyle}"/>
+                                    <DataGridTextColumn Header="V" Binding="{Binding ValeurIntermediaire, StringFormat=N2}" IsReadOnly="True"
+                                                        ElementStyle="{StaticResource MontantCellStyle}"/>
+                                    <DataGridTextColumn Header="Poids" Binding="{Binding PoidsNormalise, StringFormat=P1}" IsReadOnly="True"
+                                                        ElementStyle="{StaticResource MontantCellStyle}"/>
+                                    <DataGridTextColumn Header="Contribution" Binding="{Binding Contribution, StringFormat=N2}" IsReadOnly="True"
+                                                        ElementStyle="{StaticResource MontantCellStyle}"/>
+                                </DataGrid.Columns>
+                                <DataGrid.RowDetailsTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="6,0,6,4">
+                                            <TextBlock FontSize="11" Foreground="{StaticResource AppMutedTextBrush}" TextWrapping="Wrap">
+                                                <Run Text="{Binding Methode, Mode=OneWay}"/>
+                                                <Run Text="{Binding Motif, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock FontSize="11" Foreground="{StaticResource AppMutedTextBrush}" TextWrapping="Wrap">
+                                                <Run Text="Réalisé constaté :"/>
+                                                <Run Text="{Binding RealiseConstate, StringFormat=N2, Mode=OneWay}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGrid.RowDetailsTemplate>
+                            </DataGrid>
+
+                            <TextBlock Text="Calcul détaillé" FontWeight="SemiBold" Margin="0,12,0,4"/>
+                            <TextBox Text="{Binding SelectedLigne.Explication, Mode=OneWay}"
+                                     IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11"
+                                     Background="{StaticResource AppComputedFieldBackgroundBrush}"
+                                     BorderThickness="0" Padding="8"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </materialDesign:Card>
+            </Grid>
+
+            <!-- Totaux -->
+            <materialDesign:Card Grid.Row="4" Padding="16,10" Margin="0,10,0,0"
+                                 Visibility="{Binding AGeneration, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource LibelleTotalStyle}" VerticalAlignment="Center">
+                            <Run Text="{Binding NombreLignes, Mode=OneWay}"/><Run Text=" lignes · "/>
+                            <Run Text="{Binding NombreAlertes, Mode=OneWay}"/><Run Text=" avec alertes · "/>
+                            <Run Text="{Binding NombreSansProposition, Mode=OneWay}"/><Run Text=" sans proposition"/>
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="Total recettes retenues" Style="{StaticResource LibelleTotalStyle}"/>
+                            <TextBlock Text="{Binding TotalRecettes, StringFormat={}{0:N2} GNF}" Style="{StaticResource ValeurTotalStyle}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="Total dépenses retenues" Style="{StaticResource LibelleTotalStyle}"/>
+                            <TextBlock Text="{Binding TotalDepenses, StringFormat={}{0:N2} GNF}" Style="{StaticResource ValeurTotalStyle}"/>
+                        </StackPanel>
+                        <StackPanel ToolTip="Hors prélèvements 110 / 662, recalculés automatiquement. Le budget doit être équilibré pour être approuvé : l'écart n'est jamais corrigé automatiquement.">
+                            <TextBlock Text="Écart recettes − dépenses" Style="{StaticResource LibelleTotalStyle}"/>
+                            <TextBlock Text="{Binding Ecart, StringFormat={}{0:N2} GNF}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ValeurTotalStyle}">
+                                        <Setter Property="Foreground" Value="{StaticResource AppDangerBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding EstEquilibre}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource AppSuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+            </materialDesign:Card>
+        </Grid>
+    </Grid>
+</Page>
