@@ -143,6 +143,11 @@ namespace Collectivite.Services
                 // concurrentes (deux postes qui valideraient le même mandat au même instant) pour
                 // empêcher un double passage Non_Validé → Validé, qui doublerait l'incrément de
                 // BudgetLine.MontantRealise ci-dessous.
+                // La transaction doit s'exécuter dans la stratégie de réessai configurée
+                // (EnableRetryOnFailure) : EF refuse sinon toute transaction ouverte manuellement.
+                var strategy = context.Database.CreateExecutionStrategy();
+                return await strategy.ExecuteAsync<(bool Success, string Message)>(async () =>
+                {
                 using var transaction = await context.Database.BeginTransactionAsync();
                 await context.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM Mandats WHERE Id = {idMandat} FOR UPDATE");
 
@@ -204,6 +209,7 @@ namespace Collectivite.Services
                 }
 
                 return (true, "Mandat validé avec succès.");
+                });
             }
             catch (DbUpdateException dbEx)
             {
@@ -285,6 +291,10 @@ namespace Collectivite.Services
                 // Verrou pessimiste sur la ligne OrdreRecette : même logique que pour les
                 // mandats, pour empêcher deux validations concurrentes de doubler l'incrément de
                 // BudgetLine.MontantRealise ci-dessous.
+                // Transaction exécutée dans la stratégie de réessai (voir ValiderMandatAsync).
+                var strategy = context.Database.CreateExecutionStrategy();
+                return await strategy.ExecuteAsync<(bool Success, string Message)>(async () =>
+                {
                 using var transaction = await context.Database.BeginTransactionAsync();
                 await context.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM OrdreRecettes WHERE Id = {idOrdreRecette} FOR UPDATE");
 
@@ -350,6 +360,7 @@ namespace Collectivite.Services
                 await transaction.CommitAsync();
 
                 return (true, "Ordre de recette validé avec succès.");
+                });
             }
             catch (DbUpdateException dbEx)
             {

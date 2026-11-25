@@ -723,6 +723,11 @@ namespace Collectivite.Services
                 return (false, "Permission Remaniement.Delete requise pour supprimer un remaniement.");
 
             using var context = CreateContext();
+            // Transaction exécutée dans la stratégie de réessai (EnableRetryOnFailure) : EF refuse
+            // sinon toute transaction ouverte manuellement.
+            var strategy = context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync<(bool Success, string Message)>(async () =>
+            {
             using var transaction = await context.Database.BeginTransactionAsync();
 
             try
@@ -842,6 +847,7 @@ namespace Collectivite.Services
                 await transaction.RollbackAsync();
                 return (false, $"Erreur lors de la suppression : {ex.Message}");
             }
+            });
         }
 
         #endregion

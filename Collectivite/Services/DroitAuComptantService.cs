@@ -333,6 +333,11 @@ namespace Collectivite.Services
         public async Task<(bool Success, string Message)> ModifierOperationAsync(DroitAuComptantModificationDTO dto)
         {
             using var context = CreateContext();
+            // Transaction exécutée dans la stratégie de réessai (EnableRetryOnFailure) : EF refuse
+            // sinon toute transaction ouverte manuellement.
+            var strategy = context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync<(bool Success, string Message)>(async () =>
+            {
             using var transaction = await context.Database.BeginTransactionAsync();
 
             try
@@ -435,6 +440,7 @@ namespace Collectivite.Services
                 await transaction.RollbackAsync();
                 return (false, $"Erreur lors de la modification: {ex.Message}");
             }
+            });
         }
 
         #endregion
@@ -447,6 +453,10 @@ namespace Collectivite.Services
         public async Task<(bool Success, string Message)> SupprimerOperationAsync(int ordreRecetteId, int? mouvementId)
         {
             using var context = CreateContext();
+            // Transaction exécutée dans la stratégie de réessai (voir ModifierOperationAsync).
+            var strategy = context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync<(bool Success, string Message)>(async () =>
+            {
             using var transaction = await context.Database.BeginTransactionAsync();
 
             try
@@ -524,6 +534,7 @@ namespace Collectivite.Services
                 await transaction.RollbackAsync();
                 return (false, $"Erreur lors de la suppression: {ex.Message}");
             }
+            });
         }
 
         #endregion

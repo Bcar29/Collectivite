@@ -601,6 +601,11 @@ namespace Collectivite.Services
         /// </summary>
         public async Task<(bool Success, string Message)> SupprimerMouvementAsync(int mouvementId)
         {
+            // Transaction exécutée dans la stratégie de réessai (EnableRetryOnFailure) : EF refuse
+            // sinon toute transaction ouverte manuellement.
+            var strategy = _context.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync<(bool Success, string Message)>(async () =>
+            {
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
@@ -626,6 +631,7 @@ namespace Collectivite.Services
                 await transaction.RollbackAsync();
                 return (false, $"Erreur lors de la suppression : {ex.Message}");
             }
+            });
         }
 
         /// <summary>
