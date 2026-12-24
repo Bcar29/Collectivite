@@ -74,7 +74,19 @@ namespace Collectivite.Models
         /// <summary>Résultat de la moyenne pondérée ; null si aucun exercice n'est exploitable.</summary>
         public decimal? MontantPropose { get; set; }
 
-        /// <summary>Montant corrigé par l'utilisateur ; null = on retient le montant proposé.</summary>
+        /// <summary>
+        /// Montant après équilibrage automatique de la section (proposé × coefficient) ; null si la
+        /// ligne n'a pas été ajustée.
+        /// </summary>
+        public decimal? MontantAjuste { get; set; }
+
+        /// <summary>Coefficient d'équilibrage appliqué à la ligne (ressources de la section ÷ dépenses ajustables).</summary>
+        public decimal? CoefficientEquilibrage { get; set; }
+
+        /// <summary>Exclut la ligne de l'équilibrage automatique (ex. dépense incompressible).</summary>
+        public bool EstVerrouillee { get; set; }
+
+        /// <summary>Montant corrigé par l'utilisateur ; null = on retient le montant ajusté, sinon proposé.</summary>
         public decimal? MontantRetenu { get; set; }
 
         /// <summary>Montant déjà présent dans le budget cible au moment du calcul.</summary>
@@ -105,11 +117,22 @@ namespace Collectivite.Models
 
         public ICollection<PrevisionGenereeDetail> Details { get; set; } = new List<PrevisionGenereeDetail>();
 
-        /// <summary>Montant qui sera reporté : la correction utilisateur, sinon la proposition.</summary>
+        /// <summary>Montant de référence avant correction manuelle : ajusté s'il y a eu équilibrage, sinon proposé.</summary>
         [NotMapped]
-        public decimal? MontantFinal => MontantRetenu ?? MontantPropose;
+        public decimal? MontantReference => MontantAjuste ?? MontantPropose;
+
+        /// <summary>Montant qui sera reporté : la correction utilisateur, sinon le montant de référence.</summary>
+        [NotMapped]
+        public decimal? MontantFinal => MontantRetenu ?? MontantReference;
 
         [NotMapped]
-        public bool EstModifiee => MontantRetenu.HasValue && MontantRetenu != MontantPropose;
+        public bool EstModifiee => MontantRetenu.HasValue && MontantRetenu != MontantReference;
+
+        /// <summary>
+        /// Le montant déjà présent dans le budget cible provient d'une génération précédente non
+        /// retouchée : il peut donc être remplacé. Renseigné par le service au chargement (non stocké).
+        /// </summary>
+        [NotMapped]
+        public bool ExistantRemplacable { get; set; }
     }
 }

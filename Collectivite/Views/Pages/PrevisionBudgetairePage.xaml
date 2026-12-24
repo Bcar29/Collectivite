@@ -161,9 +161,23 @@
             <StackPanel Grid.Row="2" Margin="0,0,0,8" Visibility="{Binding AGeneration, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="{Binding TitreGeneration}" FontWeight="SemiBold" FontSize="14"/>
                 <TextBlock Text="{Binding PoidsAppliques}" Style="{StaticResource SectionSubtitleTextStyle}" Margin="0,2,0,0"/>
-                <Expander Header="Exercices utilisés et avertissements" Margin="0,4,0,0" Padding="8,0">
+                <Border Background="{StaticResource AppWarningLightBrush}" BorderBrush="{StaticResource AppWarningBrush}"
+                        BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,6,0,0"
+                        Visibility="{Binding EstEnLectureSeule, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <materialDesign:PackIcon Kind="LockOutline" Foreground="{StaticResource AppWarningBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="Génération déjà appliquée : consultation seule (conservée comme trace). Cliquez sur « Calculer » pour une nouvelle génération modifiable (cases Retenir, Verrou, montants…)."/>
+                    </StackPanel>
+                </Border>
+                <Expander Header="Exercices utilisés, équilibrage et avertissements" Margin="0,4,0,0" Padding="8,0">
                     <StackPanel>
                         <TextBlock Text="{Binding ResumeExercices}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/>
+                        <Border Background="{StaticResource AppPrimaryLightBrush}" BorderBrush="{StaticResource AppPrimaryBrush}"
+                                BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8,0,0"
+                                Visibility="{Binding AEquilibrage, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="{Binding ResumeEquilibrage}" TextWrapping="Wrap" FontSize="12"/>
+                        </Border>
                         <Border Background="{StaticResource AppWarningLightBrush}" BorderBrush="{StaticResource AppWarningBrush}"
                                 BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,8,0,0"
                                 Visibility="{Binding AAvertissements, Converter={StaticResource BoolToVis}}">
@@ -206,8 +220,12 @@
                             </StackPanel>
                         </DockPanel>
 
+                        <!-- IsReadOnly : la grille n'entre jamais en mode édition. Les cases et le champ
+                             « Retenu » des colonnes modèles écrivent directement dans le ViewModel ; sans
+                             cela, le passage en édition recrée le contenu de la cellule et le clic est perdu. -->
                         <DataGrid ItemsSource="{Binding LignesAffichees}"
                                   SelectedItem="{Binding SelectedLigne}"
+                                  IsReadOnly="True"
                                   AutoGenerateColumns="False"
                                   CanUserAddRows="False"
                                   CanUserDeleteRows="False"
@@ -217,7 +235,27 @@
                                   EnableRowVirtualization="True"
                                   materialDesign:DataGridAssist.CellPadding="6 4 6 4"
                                   materialDesign:DataGridAssist.ColumnHeaderPadding="6">
+                            <DataGrid.InputBindings>
+                                <MouseBinding Gesture="LeftDoubleClick"
+                                              Command="{Binding AfficherJustificationCommand}"
+                                              CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                            </DataGrid.InputBindings>
                             <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Calcul" Width="56">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Style="{StaticResource MaterialDesignIconButton}"
+                                                    Width="28" Height="28" Padding="0"
+                                                    Command="{Binding DataContext.AfficherJustificationCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip="Voir la justification du calcul (ou double-clic sur la ligne)">
+                                                <materialDesign:PackIcon Kind="CalculatorVariantOutline" Width="18" Height="18"
+                                                                         Foreground="{StaticResource AppPrimaryBrush}"/>
+                                            </Button>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
                                 <DataGridTemplateColumn Header="Retenir" Width="60">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -265,6 +303,22 @@
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
 
+                                <DataGridTextColumn Header="Ajusté" Width="120" IsReadOnly="True"
+                                                    Binding="{Binding MontantAjuste, StringFormat=N2, TargetNullValue='—'}"
+                                                    ElementStyle="{StaticResource MontantCellStyle}"/>
+
+                                <DataGridTemplateColumn Header="Verrou" Width="60">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding EstVerrouillee, UpdateSourceTrigger=PropertyChanged}"
+                                                      IsEnabled="{Binding EstModifiable}"
+                                                      Visibility="{Binding EstDepense, Converter={StaticResource BoolToVis}}"
+                                                      HorizontalAlignment="Center"
+                                                      ToolTip="Verrouiller : la dépense garde son montant lors de l'équilibrage automatique."/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
                                 <DataGridTemplateColumn Header="Retenu" Width="130">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
@@ -311,28 +365,37 @@
 
                 <!-- Justification de la ligne sélectionnée -->
                 <materialDesign:Card Grid.Column="1" Width="520" Margin="10,0,0,0" Padding="14"
-                                     Visibility="{Binding ALigneSelectionnee, Converter={StaticResource BoolToVis}}">
+                                     Visibility="{Binding ALigneJustifiee, Converter={StaticResource BoolToVis}}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <TextBlock Text="Justification" FontSize="16" FontWeight="SemiBold"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource MaterialDesignIconButton}"
+                                        Width="30" Height="30" Padding="0"
+                                        Command="{Binding FermerJustificationCommand}"
+                                        ToolTip="Fermer la justification">
+                                    <materialDesign:PackIcon Kind="Close" Width="18" Height="18"/>
+                                </Button>
+                                <TextBlock Text="Justification" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </DockPanel>
                             <TextBlock Margin="0,2,0,8" TextWrapping="Wrap" Foreground="{StaticResource AppMutedTextBrush}">
-                                <Run Text="{Binding SelectedLigne.Code, Mode=OneWay}"/>
+                                <Run Text="{Binding LigneJustifiee.Code, Mode=OneWay}"/>
                                 <Run Text="–"/>
-                                <Run Text="{Binding SelectedLigne.Intitule, Mode=OneWay}"/>
+                                <Run Text="{Binding LigneJustifiee.Intitule, Mode=OneWay}"/>
                             </TextBlock>
 
                             <Border Background="{StaticResource AppWarningLightBrush}" BorderBrush="{StaticResource AppWarningBrush}"
                                     BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,10"
-                                    Visibility="{Binding SelectedLigne.AAlertes, Converter={StaticResource BoolToVis}}">
+                                    Visibility="{Binding LigneJustifiee.AAlertes, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
                                     <TextBlock Text="Alertes" FontWeight="SemiBold" Foreground="{StaticResource AppWarningBrush}"/>
-                                    <TextBlock Text="{Binding SelectedLigne.Alertes}" TextWrapping="Wrap" FontSize="12"/>
+                                    <TextBlock Text="{Binding LigneJustifiee.Alertes}" TextWrapping="Wrap" FontSize="12"/>
                                 </StackPanel>
                             </Border>
 
                             <TextBlock Text="Exercices historiques (décochez « Retenu » pour écarter une année atypique)"
                                        Style="{StaticResource SectionSubtitleTextStyle}" Margin="0,0,0,4"/>
-                            <DataGrid ItemsSource="{Binding SelectedLigne.Details}"
+                            <DataGrid ItemsSource="{Binding LigneJustifiee.Details}"
+                                      IsReadOnly="True"
                                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       materialDesign:DataGridAssist.CellPadding="4 2 4 2"
@@ -379,7 +442,7 @@
                             </DataGrid>
 
                             <TextBlock Text="Calcul détaillé" FontWeight="SemiBold" Margin="0,12,0,4"/>
-                            <TextBox Text="{Binding SelectedLigne.Explication, Mode=OneWay}"
+                            <TextBox Text="{Binding LigneJustifiee.Explication, Mode=OneWay}"
                                      IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11"
                                      Background="{StaticResource AppComputedFieldBackgroundBrush}"
                                      BorderThickness="0" Padding="8"/>
@@ -392,24 +455,84 @@
             <materialDesign:Card Grid.Row="4" Padding="16,10" Margin="0,10,0,0"
                                  Visibility="{Binding AGeneration, Converter={StaticResource BoolToVis}}">
                 <DockPanel>
-                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource LibelleTotalStyle}" VerticalAlignment="Center">
+                    <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Style="{StaticResource MaterialDesignOutlinedButton}" Height="36" Margin="0,0,8,0"
+                                    Command="{Binding AnnulerEquilibrageCommand}"
+                                    ToolTip="Rétablit les montants proposés (supprime les ajustements d'équilibrage).">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="Undo" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Annuler l'équilibrage"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource MaterialDesignRaisedButton}" Height="36"
+                                    Command="{Binding EquilibrerCommand}"
+                                    ToolTip="Fait varier proportionnellement les dépenses ajustables (non verrouillées, non corrigées) pour que chaque section soit équilibrée. Les recettes ne sont jamais modifiées.">
+                                <StackPanel Orientation="Horizontal">
+                                    <materialDesign:PackIcon Kind="ScaleBalance" Margin="0,0,6,0"/>
+                                    <TextBlock Text="Équilibrer par section"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource LibelleTotalStyle}" HorizontalAlignment="Right" Margin="0,6,0,0">
                             <Run Text="{Binding NombreLignes, Mode=OneWay}"/><Run Text=" lignes · "/>
                             <Run Text="{Binding NombreAlertes, Mode=OneWay}"/><Run Text=" avec alertes · "/>
                             <Run Text="{Binding NombreSansProposition, Mode=OneWay}"/><Run Text=" sans proposition"/>
                         </TextBlock>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <StackPanel Margin="0,0,32,0">
-                            <TextBlock Text="Total recettes retenues" Style="{StaticResource LibelleTotalStyle}"/>
-                            <TextBlock Text="{Binding TotalRecettes, StringFormat={}{0:N2} GNF}" Style="{StaticResource ValeurTotalStyle}"/>
+
+                    <StackPanel Orientation="Horizontal"
+                                ToolTip="Montants que portera le budget après application (lignes conservées et décochées comprises), hors prélèvements 110 / 662. Le budget doit être équilibré pour être approuvé.">
+                        <StackPanel Margin="0,0,28,0">
+                            <TextBlock Text="FONCTIONNEMENT" Style="{StaticResource LibelleTotalStyle}" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource LibelleTotalStyle}">
+                                <Run Text="Ressources (40 % des recettes) :"/>
+                                <Run Text="{Binding RessourcesFonctionnement, StringFormat={}{0:N2}, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource LibelleTotalStyle}">
+                                <Run Text="Dépenses :"/>
+                                <Run Text="{Binding DepensesFonctionnement, StringFormat={}{0:N2}, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Text="{Binding EcartFonctionnement, StringFormat='Écart : {0:N2} GNF'}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ValeurTotalStyle}">
+                                        <Setter Property="Foreground" Value="{StaticResource AppDangerBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FonctionnementEquilibre}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource AppSuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
-                        <StackPanel Margin="0,0,32,0">
-                            <TextBlock Text="Total dépenses retenues" Style="{StaticResource LibelleTotalStyle}"/>
-                            <TextBlock Text="{Binding TotalDepenses, StringFormat={}{0:N2} GNF}" Style="{StaticResource ValeurTotalStyle}"/>
+
+                        <StackPanel Margin="0,0,28,0">
+                            <TextBlock Text="INVESTISSEMENT" Style="{StaticResource LibelleTotalStyle}" FontWeight="SemiBold"/>
+                            <TextBlock Style="{StaticResource LibelleTotalStyle}">
+                                <Run Text="Ressources (recettes + 60 % fonct.) :"/>
+                                <Run Text="{Binding RessourcesInvestissement, StringFormat={}{0:N2}, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource LibelleTotalStyle}">
+                                <Run Text="Dépenses :"/>
+                                <Run Text="{Binding DepensesInvestissement, StringFormat={}{0:N2}, Mode=OneWay}"/>
+                            </TextBlock>
+                            <TextBlock Text="{Binding EcartInvestissement, StringFormat='Écart : {0:N2} GNF'}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource ValeurTotalStyle}">
+                                        <Setter Property="Foreground" Value="{StaticResource AppDangerBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding InvestissementEquilibre}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource AppSuccessBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
-                        <StackPanel ToolTip="Hors prélèvements 110 / 662, recalculés automatiquement. Le budget doit être équilibré pour être approuvé : l'écart n'est jamais corrigé automatiquement.">
-                            <TextBlock Text="Écart recettes − dépenses" Style="{StaticResource LibelleTotalStyle}"/>
+
+                        <StackPanel VerticalAlignment="Bottom">
+                            <TextBlock Text="ÉCART TOTAL (contrôle d'approbation)" Style="{StaticResource LibelleTotalStyle}" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding Ecart, StringFormat={}{0:N2} GNF}">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource ValeurTotalStyle}">

@@ -1386,11 +1386,18 @@ namespace Collectivite.Migrations
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("DateEquilibrage")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<DateTime?>("DateModification")
                         .HasColumnType("datetime(6)");
 
                     b.Property<DateOnly>("DateReference")
                         .HasColumnType("date");
+
+                    b.Property<string>("EquilibreePar")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<int>("ExerciceCibleId")
                         .HasColumnType("int");
@@ -1410,6 +1417,9 @@ namespace Collectivite.Migrations
 
                     b.Property<decimal>("PoidsN4")
                         .HasColumnType("decimal(65,30)");
+
+                    b.Property<string>("ResumeEquilibrage")
+                        .HasColumnType("text");
 
                     b.Property<string>("ResumeExercices")
                         .HasColumnType("text");
@@ -1520,7 +1530,13 @@ namespace Collectivite.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<decimal?>("CoefficientEquilibrage")
+                        .HasColumnType("decimal(65,30)");
+
                     b.Property<bool>("EstSelectionnee")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("EstVerrouillee")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<bool>("ForcerRemplacement")
@@ -1530,6 +1546,9 @@ namespace Collectivite.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
+
+                    b.Property<decimal?>("MontantAjuste")
+                        .HasColumnType("decimal(65,30)");
 
                     b.Property<decimal?>("MontantApplique")
                         .HasColumnType("decimal(65,30)");

@@ -100,13 +100,30 @@ namespace Collectivite.ViewModels
         }
 
         public decimal? MontantPropose => Ligne.MontantPropose;
+        public decimal? MontantAjuste => Ligne.MontantAjuste;
         public decimal MontantExistant => Ligne.MontantExistant;
         public decimal? MontantFinal => Ligne.MontantFinal;
         public bool EstModifiee => Ligne.EstModifiee;
+        public bool EstDepense => Ligne.Nature == NatureType.Depense;
+
+        /// <summary>Verrouillage manuel : la dépense garde son montant lors de l'équilibrage automatique.</summary>
+        public bool EstVerrouillee
+        {
+            get => Ligne.EstVerrouillee;
+            set
+            {
+                if (Ligne.EstVerrouillee == value || !EstModifiable || !EstDepense) return;
+                Ligne.EstVerrouillee = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(Explication));
+                _owner.OnLigneModifiee();
+            }
+        }
 
         /// <summary>
         /// Montant retenu saisi en texte : accepte le format affiché (espaces de milliers, virgule)
-        /// comme la saisie avec point décimal. Une saisie vide revient au montant proposé.
+        /// comme la saisie avec point décimal. Une saisie vide revient au montant de référence
+        /// (ajusté par l'équilibrage, sinon proposé).
         /// </summary>
         public string MontantRetenuTexte
         {
@@ -122,7 +139,7 @@ namespace Collectivite.ViewModels
                 else if (TryParseMontant(value, out var montant) && montant >= 0)
                 {
                     montant = PrevisionCalculator.Arrondir(montant);
-                    Ligne.MontantRetenu = montant == Ligne.MontantPropose ? null : montant;
+                    Ligne.MontantRetenu = montant == Ligne.MontantReference ? null : montant;
                     if (!Ligne.EstSelectionnee) Ligne.EstSelectionnee = true;
                 }
                 else
@@ -187,8 +204,9 @@ namespace Collectivite.ViewModels
             foreach (var d in Details) d.Rafraichir();
         }
 
-        private void RafraichirMontants()
+        public void RafraichirMontants()
         {
+            OnPropertyChanged(nameof(MontantAjuste));
             OnPropertyChanged(nameof(MontantRetenuTexte));
             OnPropertyChanged(nameof(MontantFinal));
             OnPropertyChanged(nameof(EstModifiee));
@@ -231,9 +249,25 @@ namespace Collectivite.ViewModels
         public ICommand RafraichirCommand { get; }
         public ICommand ToutSelectionnerCommand { get; }
         public ICommand ToutDeselectionnerCommand { get; }
+        public ICommand EquilibrerCommand { get; }
+        public ICommand AnnulerEquilibrageCommand { get; }
+        public ICommand FermerJustificationCommand { get; }
+        public ICommand AfficherJustificationCommand { get; }
 
         public PrevisionBudgetaireViewModel()
         {
+            FermerJustificationCommand = new RelayCommand(_ => LigneJustifiee = null);
+            AfficherJustificationCommand = new RelayCommand(p =>
+            {
+                if (p is PrevisionLigneViewModel ligne)
+                {
+                    SelectedLigne = ligne;
+                    LigneJustifiee = ligne;
+                }
+            });
+            EquilibrerCommand = new RelayCommand(_ => Equilibrer(), _ => EstModifiable && !IsLoading);
+            AnnulerEquilibrageCommand = new RelayCommand(_ => AnnulerEquilibrage(),
+                _ => EstModifiable && !IsLoading && _toutesLesLignes.Any(l => l.MontantAjuste.HasValue));
             CalculerCommand = new RelayCommand(async _ => await CalculerAsync(), _ => PeutGenerer && SelectedExerciceCible != null && !IsLoading);
             EnregistrerCommand = new RelayCommand(async _ => await EnregistrerAsync(), _ => PeutGenerer && EstModifiable && !IsLoading);
             AppliquerCommand = new RelayCommand(async _ => await AppliquerAsync(), _ => PeutAppliquer && EstModifiable && !IsLoading);
@@ -304,9 +338,12 @@ namespace Collectivite.ViewModels
             {
                 if (!SetProperty(ref _generation, value)) return;
                 OnPropertyChanged(nameof(EstModifiable));
+                OnPropertyChanged(nameof(EstEnLectureSeule));
                 OnPropertyChanged(nameof(AGeneration));
                 OnPropertyChanged(nameof(TitreGeneration));
                 OnPropertyChanged(nameof(ResumeExercices));
+                OnPropertyChanged(nameof(ResumeEquilibrage));
+                OnPropertyChanged(nameof(AEquilibrage));
                 OnPropertyChanged(nameof(Avertissements));
                 OnPropertyChanged(nameof(AAvertissements));
                 OnPropertyChanged(nameof(PoidsAppliques));
@@ -323,6 +360,9 @@ namespace Collectivite.ViewModels
                 ? "Nouveau calcul (non enregistré)"
                 : $"Génération #{Generation.Id} du {Generation.DateCreation:dd/MM/yyyy HH:mm} par {Generation.CreePar} — {Generation.StatutLibelle}" +
                   (Generation.DateApplication.HasValue ? $" le {Generation.DateApplication:dd/MM/yyyy HH:mm} par {Generation.AppliqueePar}" : string.Empty);
+
+        public string ResumeEquilibrage => Generation?.ResumeEquilibrage ?? string.Empty;
+        public bool AEquilibrage => !string.IsNullOrWhiteSpace(Generation?.ResumeEquilibrage);
 
         public string ResumeExercices => Generation?.ResumeExercices ?? string.Empty;
         public string Avertissements => Generation?.Avertissements ?? string.Empty;
@@ -354,33 +394,109 @@ namespace Collectivite.ViewModels
             set { if (SetProperty(ref _recherche, value)) AppliquerFiltre(); }
         }
 
+        /// <summary>Ligne surlignée dans la grille (aucun effet sur la mise en page).</summary>
         private PrevisionLigneViewModel? _selectedLigne;
         public PrevisionLigneViewModel? SelectedLigne
         {
             get => _selectedLigne;
-            set { if (SetProperty(ref _selectedLigne, value)) OnPropertyChanged(nameof(ALigneSelectionnee)); }
+            set => SetProperty(ref _selectedLigne, value);
         }
-        public bool ALigneSelectionnee => SelectedLigne != null;
 
-        // Totaux de la proposition (lignes sélectionnées, montant retenu), hors prélèvements 110 / 662
-        public decimal TotalRecettes => TotalPour(NatureType.Recette);
-        public decimal TotalDepenses => TotalPour(NatureType.Depense);
-        public decimal Ecart => TotalRecettes - TotalDepenses;
-        public bool EstEquilibre => Ecart == 0;
+        /// <summary>
+        /// Ligne dont la justification est affichée. Ouverte uniquement par le bouton dédié ou un
+        /// double-clic : l'ouvrir à la simple sélection rétrécissait la grille sous le curseur
+        /// pendant le clic, qui n'atteignait alors jamais les cases « Retenir » / « Verrou ».
+        /// </summary>
+        private PrevisionLigneViewModel? _ligneJustifiee;
+        public PrevisionLigneViewModel? LigneJustifiee
+        {
+            get => _ligneJustifiee;
+            set { if (SetProperty(ref _ligneJustifiee, value)) OnPropertyChanged(nameof(ALigneJustifiee)); }
+        }
+        public bool ALigneJustifiee => LigneJustifiee != null;
+
+        /// <summary>Génération affichée en consultation seule (déjà appliquée).</summary>
+        public bool EstEnLectureSeule => Generation != null && !EstModifiable;
+
+        // Totaux projetés : ce que portera le budget cible après application (montants retenus des
+        // lignes écrites, montants existants des lignes conservées ou décochées), hors 110 / 662.
+        private IEnumerable<PrevisionGenereeLigne> LignesModele => _toutesLesLignes.Select(l => l.Ligne);
+
+        public decimal RessourcesFonctionnement => PrevisionCalculator.ProjeterSection(LignesModele, SectionType.Fonctionnement).Ressources;
+        public decimal DepensesFonctionnement => PrevisionCalculator.ProjeterSection(LignesModele, SectionType.Fonctionnement).Depenses;
+        public decimal EcartFonctionnement => RessourcesFonctionnement - DepensesFonctionnement;
+        public decimal RessourcesInvestissement => PrevisionCalculator.ProjeterSection(LignesModele, SectionType.Investissement).Ressources;
+        public decimal DepensesInvestissement => PrevisionCalculator.ProjeterSection(LignesModele, SectionType.Investissement).Depenses;
+        public decimal EcartInvestissement => RessourcesInvestissement - DepensesInvestissement;
+
+        /// <summary>Écart vérifié à l'approbation du budget : recettes (hors 110) − dépenses (hors 662).</summary>
+        public decimal Ecart => EcartFonctionnement + EcartInvestissement;
+        public bool EstEquilibre => Ecart == 0 && EcartFonctionnement == 0;
+        public bool FonctionnementEquilibre => EcartFonctionnement == 0;
+        public bool InvestissementEquilibre => EcartInvestissement == 0;
+
         public int NombreLignes => _toutesLesLignes.Count;
         public int NombreAlertes => _toutesLesLignes.Count(l => l.AAlertes);
         public int NombreSansProposition => _toutesLesLignes.Count(l => !l.MontantPropose.HasValue);
 
-        private decimal TotalPour(NatureType nature) => _toutesLesLignes
-            .Where(l => l.Nature == nature && l.EstSelectionnee && l.MontantFinal.HasValue)
-            .Sum(l => l.MontantFinal!.Value);
-
         internal void OnLigneModifiee()
         {
-            OnPropertyChanged(nameof(TotalRecettes));
-            OnPropertyChanged(nameof(TotalDepenses));
-            OnPropertyChanged(nameof(Ecart));
-            OnPropertyChanged(nameof(EstEquilibre));
+            foreach (var nom in new[]
+                     {
+                         nameof(RessourcesFonctionnement), nameof(DepensesFonctionnement), nameof(EcartFonctionnement),
+                         nameof(RessourcesInvestissement), nameof(DepensesInvestissement), nameof(EcartInvestissement),
+                         nameof(Ecart), nameof(EstEquilibre), nameof(FonctionnementEquilibre), nameof(InvestissementEquilibre)
+                     })
+                OnPropertyChanged(nom);
+        }
+
+        // ═══════════════════════════════════════════════════════════
+        // ÉQUILIBRAGE
+        // ═══════════════════════════════════════════════════════════
+
+        private void Equilibrer()
+        {
+            if (Generation == null) return;
+
+            var sections = PrevisionCalculator.Equilibrer(Generation);
+            var utilisateur = SessionManager.CurrentUser?.Username ?? "Utilisateur inconnu";
+            var date = DateTime.Now;
+
+            Generation.ResumeEquilibrage = PrevisionCalculator.ResumerEquilibrage(sections, utilisateur, date);
+            Generation.EquilibreePar = utilisateur;
+            Generation.DateEquilibrage = date;
+            RafraichirApresEquilibrage();
+
+            var erreurs = sections.Where(s => s.Erreur != null).ToList();
+            if (erreurs.Count == 0)
+                NotificationService.ShowSuccess("Budget équilibré par section. Enregistrez ou appliquez pour conserver l'équilibrage.");
+            else
+                MessageBox.Show(Generation.ResumeEquilibrage, "Équilibrage incomplet", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        private void AnnulerEquilibrage()
+        {
+            if (Generation == null) return;
+
+            foreach (var l in Generation.Lignes)
+            {
+                l.MontantAjuste = null;
+                l.CoefficientEquilibrage = null;
+            }
+            Generation.ResumeEquilibrage = null;
+            Generation.EquilibreePar = null;
+            Generation.DateEquilibrage = null;
+            RafraichirApresEquilibrage();
+            NotificationService.ShowInfo("Équilibrage annulé : les montants proposés sont rétablis.");
+        }
+
+        private void RafraichirApresEquilibrage()
+        {
+            foreach (var l in _toutesLesLignes) l.RafraichirMontants();
+            OnPropertyChanged(nameof(ResumeEquilibrage));
+            OnPropertyChanged(nameof(AEquilibrage));
+            OnLigneModifiee();
+            CommandManager.InvalidateRequerySuggested();
         }
 
         // ═══════════════════════════════════════════════════════════
@@ -477,6 +593,7 @@ namespace Collectivite.ViewModels
         private void DefinirLignes(List<PrevisionLigneViewModel> lignes)
         {
             _toutesLesLignes = lignes;
+            LigneJustifiee = null;
             AppliquerFiltre();
             OnLigneModifiee();
             OnPropertyChanged(nameof(NombreLignes));
@@ -597,7 +714,11 @@ namespace Collectivite.ViewModels
                 $"• {risques} ligne(s) ont déjà un montant : il ne sera remplacé que s'il provient d'une génération précédente non retouchée" +
                 (forces > 0 ? $", ou pour les {forces} ligne(s) où « Remplacer » est coché." : ".") + "\n" +
                 $"• Les prélèvements 110 / 662 et les lignes parentes seront recalculés automatiquement.\n\n" +
-                $"Écart recettes − dépenses de la proposition : {Ecart:N2} GNF.\n" +
+                $"Écart ressources − dépenses après application : fonctionnement {EcartFonctionnement:N2} GNF, " +
+                $"investissement {EcartInvestissement:N2} GNF, total {Ecart:N2} GNF.\n" +
+                (EstEquilibre
+                    ? "Le budget sera équilibré par section.\n"
+                    : "⚠ Le budget ne sera pas équilibré : il ne pourra pas être approuvé en l'état (utilisez « Équilibrer » ou ajustez ensuite la saisie).\n") +
                 "Le budget reste modifiable ensuite depuis la saisie, jusqu'à sa validation.";
 
             if (MessageBox.Show(texte, "Appliquer au budget", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)

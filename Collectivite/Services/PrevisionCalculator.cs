@@ -229,6 +229,14 @@ namespace Collectivite.Services
                 ? Arrondir(ligne.Details.Sum(d => d.Contribution))
                 : null;
 
+            // Une ligne déjà équilibrée garde son coefficient : le montant ajusté suit la nouvelle
+            // proposition, et l'écart éventuel de la section reste visible jusqu'au prochain équilibrage.
+            ligne.MontantAjuste = ligne.CoefficientEquilibrage.HasValue && ligne.MontantPropose.HasValue
+                ? Arrondir(ligne.MontantPropose.Value * ligne.CoefficientEquilibrage.Value)
+                : null;
+            if (!ligne.MontantPropose.HasValue)
+                ligne.CoefficientEquilibrage = null;
+
             if (ligne.Statut == StatutLignePrevision.Proposee || ligne.Statut == StatutLignePrevision.SansProposition)
             {
                 ligne.Statut = ligne.MontantPropose.HasValue
@@ -434,6 +442,155 @@ namespace Collectivite.Services
         }
 
         // ═══════════════════════════════════════════════════════════
+        // ÉQUILIBRAGE PAR SECTION
+        // ═══════════════════════════════════════════════════════════
+
+        /// <summary>Part des recettes de fonctionnement prélevée vers l'investissement (lignes 110 / 662).</summary>
+        public const decimal TauxPrelevement = 0.6m;
+
+        /// <summary>
+        /// La ligne sera écrite dans le budget lors de l'application (même règle que
+        /// PrevisionBudgetaireService.AppliquerAsync) ; sinon le budget garde son montant existant.
+        /// </summary>
+        public static bool SeraEcrite(PrevisionGenereeLigne l) =>
+            l.EstSelectionnee
+            && l.MontantFinal.HasValue
+            && (l.MontantExistant == 0m
+                || l.ExistantRemplacable
+                || l.ForcerRemplacement
+                || l.MontantExistant == l.MontantFinal.Value);
+
+        /// <summary>Montant que portera la ligne dans le budget cible après application.</summary>
+        public static decimal MontantProjete(PrevisionGenereeLigne l) =>
+            SeraEcrite(l) ? l.MontantFinal!.Value : l.MontantExistant;
+
+        /// <summary>
+        /// Dépense que l'équilibrage peut faire varier : écrite à l'application, non verrouillée,
+        /// non corrigée à la main, avec une proposition strictement positive (base de la proportion).
+        /// </summary>
+        public static bool EstAjustable(PrevisionGenereeLigne l) =>
+            l.Nature == NatureType.Depense
+            && !l.EstVerrouillee
+            && !l.MontantRetenu.HasValue
+            && l.MontantPropose is > 0m
+            && SeraEcrite(l);
+
+        public sealed record EquilibreSection(
+            SectionType Section,
+            decimal Ressources,
+            decimal DepensesFixes,
+            decimal BaseAjustable,
+            decimal? Coefficient,
+            decimal DepensesApres,
+            int NombreLignesAjustees,
+            string? Erreur);
+
+        /// <summary>Ressources et dépenses projetées d'une section, telles que le budget les portera après application.</summary>
+        public static (decimal Ressources, decimal Depenses) ProjeterSection(IEnumerable<PrevisionGenereeLigne> lignes, SectionType section)
+        {
+            var liste = lignes.ToList();
+            decimal Somme(NatureType n, SectionType s) => liste.Where(l => l.Nature == n && l.Section == s).Sum(MontantProjete);
+
+            var recettesFonctionnement = Somme(NatureType.Recette, SectionType.Fonctionnement);
+            var recettesInvestissement = Somme(NatureType.Recette, SectionType.Investissement);
+
+            // Fonctionnement : 60 % des recettes partent en prélèvement (662), il reste 40 % pour les
+            // dépenses. Investissement : recettes propres + prélèvement reçu (110). La part
+            // fonctionnement est arrondie au centime et l'investissement prend le complément, pour que
+            // le total recettes = total dépenses exigé à l'approbation soit exact.
+            var ressourcesFonctionnement = Arrondir(recettesFonctionnement * (1 - TauxPrelevement));
+            var ressources = section == SectionType.Fonctionnement
+                ? ressourcesFonctionnement
+                : recettesFonctionnement + recettesInvestissement - ressourcesFonctionnement;
+
+            return (ressources, Somme(NatureType.Depense, section));
+        }
+
+        /// <summary>
+        /// Équilibre chaque section en faisant varier proportionnellement les dépenses ajustables
+        /// (hausse ou baisse) pour qu'elles égalent exactement les ressources de la section. Les
+        /// recettes, les lignes verrouillées, corrigées à la main, décochées ou conservées (saisie
+        /// manuelle existante) ne bougent jamais. Repart toujours de la proposition : relancer
+        /// l'équilibrage donne le même résultat.
+        /// </summary>
+        public static IReadOnlyList<EquilibreSection> Equilibrer(PrevisionGeneration generation)
+        {
+            foreach (var l in generation.Lignes)
+            {
+                l.MontantAjuste = null;
+                l.CoefficientEquilibrage = null;
+            }
+
+            var resultats = new List<EquilibreSection>();
+            foreach (var section in new[] { SectionType.Fonctionnement, SectionType.Investissement })
+            {
+                var (ressources, _) = ProjeterSection(generation.Lignes, section);
+                var depenses = generation.Lignes.Where(l => l.Nature == NatureType.Depense && l.Section == section).ToList();
+                var ajustables = depenses.Where(EstAjustable).ToList();
+                var fixes = depenses.Except(ajustables).Sum(MontantProjete);
+                var baseAjustable = ajustables.Sum(l => l.MontantPropose!.Value);
+                var cible = ressources - fixes;
+
+                string? erreur = null;
+                if (baseAjustable == 0m && cible != 0m)
+                    erreur = "aucune dépense ajustable (toutes verrouillées, corrigées, décochées ou conservées)";
+                else if (cible < 0m)
+                    erreur = $"les dépenses fixes ({fixes.ToString("N2", Fr)}) dépassent déjà les ressources ({ressources.ToString("N2", Fr)}) : " +
+                             "déverrouillez ou réduisez des dépenses";
+
+                if (erreur != null || baseAjustable == 0m)
+                {
+                    resultats.Add(new EquilibreSection(section, ressources, fixes, baseAjustable, null, fixes, 0, erreur));
+                    continue;
+                }
+
+                var coefficient = cible / baseAjustable;
+                foreach (var l in ajustables)
+                {
+                    l.CoefficientEquilibrage = coefficient;
+                    l.MontantAjuste = Arrondir(l.MontantPropose!.Value * coefficient);
+                }
+
+                // Reliquat d'arrondi au centime porté par la plus grosse ligne : égalité exacte.
+                var reliquat = cible - ajustables.Sum(l => l.MontantAjuste!.Value);
+                if (reliquat != 0m)
+                {
+                    var principale = ajustables.OrderByDescending(l => l.MontantAjuste).First();
+                    principale.MontantAjuste += reliquat;
+                }
+
+                resultats.Add(new EquilibreSection(section, ressources, fixes, baseAjustable, coefficient,
+                    fixes + ajustables.Sum(l => l.MontantAjuste!.Value), ajustables.Count, null));
+            }
+
+            return resultats;
+        }
+
+        public static string ResumerEquilibrage(IEnumerable<EquilibreSection> sections, string utilisateur, DateTime date)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"Équilibrage du {date:dd/MM/yyyy HH:mm} par {utilisateur} (dépenses ajustables variées proportionnellement) :");
+            foreach (var s in sections)
+            {
+                var nom = s.Section == SectionType.Fonctionnement
+                    ? "Fonctionnement (ressources = 40 % des recettes de fonctionnement)"
+                    : "Investissement (ressources = recettes d'investissement + 60 % des recettes de fonctionnement)";
+
+                sb.Append($"• {nom} : ressources {s.Ressources.ToString("N2", Fr)}, dépenses fixes {s.DepensesFixes.ToString("N2", Fr)}, " +
+                          $"dépenses ajustables proposées {s.BaseAjustable.ToString("N2", Fr)}");
+
+                if (s.Erreur != null)
+                    sb.AppendLine($" — non équilibrée : {s.Erreur}.");
+                else if (s.Coefficient.HasValue)
+                    sb.AppendLine($" → coefficient {s.Coefficient.Value.ToString("N6", Fr)} sur {s.NombreLignesAjustees} ligne(s), " +
+                                  $"dépenses {s.DepensesApres.ToString("N2", Fr)}.");
+                else
+                    sb.AppendLine(" — déjà équilibrée.");
+            }
+            return sb.ToString().TrimEnd();
+        }
+
+        // ═══════════════════════════════════════════════════════════
         // EXPLICATION EN CLAIR
         // ═══════════════════════════════════════════════════════════
 
@@ -489,6 +646,17 @@ namespace Collectivite.Services
             else
             {
                 sb.AppendLine("Aucune proposition : aucun exercice exploitable pour cette ligne.");
+            }
+
+            if (ligne.MontantAjuste.HasValue && ligne.CoefficientEquilibrage.HasValue && ligne.MontantPropose.HasValue)
+            {
+                var section = ligne.Section == SectionType.Fonctionnement ? "fonctionnement" : "investissement";
+                sb.AppendLine($"Équilibrage de la section {section} : {ligne.MontantPropose.Value.ToString("N2", Fr)} × " +
+                              $"{ligne.CoefficientEquilibrage.Value.ToString("N6", Fr)} = {ligne.MontantAjuste.Value.ToString("N2", Fr)}");
+            }
+            else if (ligne.EstVerrouillee && ligne.Nature == NatureType.Depense)
+            {
+                sb.AppendLine("Ligne verrouillée : exclue de l'équilibrage automatique.");
             }
 
             if (ligne.EstModifiee)

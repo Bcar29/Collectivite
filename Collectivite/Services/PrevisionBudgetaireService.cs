@@ -58,13 +58,43 @@ namespace Collectivite.Services
         public async Task<PrevisionGeneration?> GetGenerationAsync(int generationId)
         {
             using var context = CreateContext();
-            return await context.PrevisionGenerations
+            var generation = await context.PrevisionGenerations
                 .AsNoTracking()
                 .Include(g => g.ExerciceCible)
                 .Include(g => g.Lignes)
                     .ThenInclude(l => l.Details)
                 .AsSplitQuery()
                 .FirstOrDefaultAsync(g => g.Id == generationId);
+
+            if (generation != null && generation.Statut == StatutGenerationPrevision.Brouillon)
+            {
+                var derniers = await ChargerDerniersAppliquesAsync(context, generation.ExerciceCibleId);
+                foreach (var ligne in generation.Lignes)
+                    ligne.ExistantRemplacable = derniers.TryGetValue(ligne.NommenclatureId, out var p) && p == ligne.MontantExistant;
+            }
+
+            return generation;
+        }
+
+        /// <summary>
+        /// Dernier montant reporté dans le budget de l'exercice cible par une génération appliquée,
+        /// par nomenclature. Un montant existant égal à cette valeur n'a pas été retouché depuis :
+        /// il peut être remplacé sans écraser une saisie manuelle.
+        /// </summary>
+        private static async Task<Dictionary<int, decimal>> ChargerDerniersAppliquesAsync(AppDbContext context, int exerciceCibleId)
+        {
+            var appliques = await context.PrevisionGenereeLignes
+                .AsNoTracking()
+                .Where(l => l.Generation.ExerciceCibleId == exerciceCibleId
+                            && l.Generation.Statut == StatutGenerationPrevision.Appliquee
+                            && l.Statut == StatutLignePrevision.Appliquee
+                            && l.MontantApplique != null)
+                .Select(l => new { l.NommenclatureId, l.MontantApplique, l.Generation.DateApplication })
+                .ToListAsync();
+
+            return appliques
+                .GroupBy(x => x.NommenclatureId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.DateApplication).First().MontantApplique!.Value);
         }
 
         /// <summary>Poids de la dernière génération pour cet exercice, sinon 40/30/20/10.</summary>
@@ -222,6 +252,8 @@ namespace Collectivite.Services
                 DateCreation = DateTime.Now
             };
 
+            var derniersAppliques = await ChargerDerniersAppliquesAsync(context, cible.Id);
+
             foreach (var id in idsLignes)
             {
                 var n = feuilles[id];
@@ -241,6 +273,7 @@ namespace Collectivite.Services
                     sources,
                     generation.GetPoids);
 
+                ligne.ExistantRemplacable = derniersAppliques.TryGetValue(n.Id, out var precedent) && precedent == ligne.MontantExistant;
                 generation.Lignes.Add(ligne);
             }
 
@@ -439,6 +472,9 @@ namespace Collectivite.Services
                 ligne.EstSelectionnee = source.EstSelectionnee;
                 ligne.ForcerRemplacement = source.ForcerRemplacement;
                 ligne.MontantPropose = source.MontantPropose;
+                ligne.MontantAjuste = source.MontantAjuste;
+                ligne.CoefficientEquilibrage = source.CoefficientEquilibrage;
+                ligne.EstVerrouillee = source.EstVerrouillee;
                 ligne.Statut = source.Statut;
 
                 var detailsModifies = source.Details.ToDictionary(d => d.Id);
@@ -451,6 +487,9 @@ namespace Collectivite.Services
                 }
             }
 
+            existante.ResumeEquilibrage = generation.ResumeEquilibrage;
+            existante.EquilibreePar = generation.EquilibreePar;
+            existante.DateEquilibrage = generation.DateEquilibrage;
             existante.ModifiePar = UtilisateurCourant;
             existante.DateModification = DateTime.Now;
             return existante;
@@ -467,6 +506,9 @@ namespace Collectivite.Services
             PoidsN4 = g.PoidsN4,
             ResumeExercices = g.ResumeExercices,
             Avertissements = g.Avertissements,
+            ResumeEquilibrage = g.ResumeEquilibrage,
+            EquilibreePar = g.EquilibreePar,
+            DateEquilibrage = g.DateEquilibrage,
             Statut = StatutGenerationPrevision.Brouillon,
             CreePar = g.CreePar,
             DateCreation = g.DateCreation,
@@ -478,6 +520,9 @@ namespace Collectivite.Services
                 Nature = l.Nature,
                 Section = l.Section,
                 MontantPropose = l.MontantPropose,
+                MontantAjuste = l.MontantAjuste,
+                CoefficientEquilibrage = l.CoefficientEquilibrage,
+                EstVerrouillee = l.EstVerrouillee,
                 MontantRetenu = l.MontantRetenu,
                 MontantExistant = l.MontantExistant,
                 EstSelectionnee = l.EstSelectionnee,
@@ -558,17 +603,7 @@ namespace Collectivite.Services
                         .ToDictionaryAsync(x => x.NommenclatureId, x => x.Montant);
 
                     // Dernier montant appliqué par une génération antérieure, par nomenclature.
-                    var derniersAppliques = await context.PrevisionGenereeLignes
-                        .AsNoTracking()
-                        .Where(l => l.Generation.ExerciceCibleId == trace.ExerciceCibleId
-                                    && l.Generation.Statut == StatutGenerationPrevision.Appliquee
-                                    && l.Statut == StatutLignePrevision.Appliquee
-                                    && l.MontantApplique != null)
-                        .Select(l => new { l.NommenclatureId, l.MontantApplique, l.Generation.DateApplication })
-                        .ToListAsync();
-                    var dernierApplique = derniersAppliques
-                        .GroupBy(x => x.NommenclatureId)
-                        .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.DateApplication).First().MontantApplique!.Value);
+                    var dernierApplique = await ChargerDerniersAppliquesAsync(context, trace.ExerciceCibleId);
 
                     var aEcrire = new Dictionary<int, decimal>();
                     int nbConservees = 0, nbNonRetenues = 0, nbSansProposition = 0;

@@ -54,6 +54,17 @@ namespace Collectivite.Models
         [Column(TypeName = "text")]
         public string? Avertissements { get; set; }
 
+        /// <summary>
+        /// Détail du dernier équilibrage automatique (ressources, dépenses fixes, coefficient par
+        /// section) ; null si aucun équilibrage n'a été effectué.
+        /// </summary>
+        [Column(TypeName = "text")]
+        public string? ResumeEquilibrage { get; set; }
+
+        [MaxLength(100)]
+        public string? EquilibreePar { get; set; }
+        public DateTime? DateEquilibrage { get; set; }
+
         public StatutGenerationPrevision Statut { get; set; } = StatutGenerationPrevision.Brouillon;
 
         [MaxLength(100)]

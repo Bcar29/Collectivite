@@ -44,7 +44,8 @@ namespace Collectivite.Services
                 "Nature", "Section", "Code", "Intitulé",
                 "V N-1", "V N-2", "V N-3", "V N-4",
                 "Montant proposé", "Montant retenu", "Montant existant (cible)",
-                "Statut", "Montant appliqué", "Alertes"
+                "Statut", "Montant appliqué", "Alertes",
+                "Montant ajusté (équilibrage)", "Coefficient d'équilibrage", "Verrouillée"
             };
             const int ligneEntete = 4;
             for (var c = 0; c < entetes.Length; c++)
@@ -75,11 +76,17 @@ namespace Collectivite.Services
                 ws.Cell(r, 14).Style.Alignment.WrapText = true;
                 if (l.AlertesFlags != AlertePrevision.Aucune)
                     ws.Cell(r, 14).Style.Fill.BackgroundColor = Alerte;
+                if (l.MontantAjuste.HasValue) ws.Cell(r, 15).Value = l.MontantAjuste.Value;
+                if (l.CoefficientEquilibrage.HasValue) ws.Cell(r, 16).Value = l.CoefficientEquilibrage.Value;
+                ws.Cell(r, 17).Value = l.EstVerrouillee ? "Oui" : string.Empty;
                 r++;
             }
 
             ws.Range(ligneEntete + 1, 5, r, 13).Style.NumberFormat.Format = FormatMontant;
+            ws.Range(ligneEntete + 1, 15, r, 15).Style.NumberFormat.Format = FormatMontant;
+            ws.Range(ligneEntete + 1, 16, r, 16).Style.NumberFormat.Format = "0.000000";
             ws.Columns(1, 13).AdjustToContents();
+            ws.Columns(15, 17).AdjustToContents();
             ws.Column(4).Width = 50;
             ws.Column(14).Width = 80;
             ws.SheetView.FreezeRows(ligneEntete);
@@ -163,6 +170,7 @@ namespace Collectivite.Services
             Ecrire("Formule", "V = (Prévision définitive + Réalisation) / 2 ; Prévision proposée = Σ(V × poids) / Σ(poids des exercices retenus)");
             Ecrire("Réalisation", "Recettes : montants encaissés ; Dépenses : montants payés");
             Ecrire("Exercices sources", g.ResumeExercices ?? string.Empty);
+            Ecrire("Équilibrage", g.ResumeEquilibrage ?? "Aucun équilibrage automatique");
             Ecrire("Avertissements", g.Avertissements ?? "Aucun");
             ws.Column(1).Width = 38;
             ws.Column(2).Width = 110;
